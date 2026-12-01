@@ -120,18 +120,11 @@ fun HomeScreen(
                 selectedCapacity = selectedCapacity,
                 onSelectCapacity = { selectedCapacity = it },
                 distributors = distributors,
-                onOrderWithDistributor = { dist ->
-                    selectedDistributor = dist
-                    orderStage = 1
+                onOrderWithDistributor = { _ ->
+                    onNavigateToCheckout(selectedCapacity)
                 },
                 onQuickOrder = {
-                    val first = distributors.firstOrNull()
-                    if (first != null) {
-                        selectedDistributor = first
-                        orderStage = 1
-                    } else {
-                        onNavigateToCheckout(selectedCapacity)
-                    }
+                    onNavigateToCheckout(selectedCapacity)
                 },
                 onNavigateToTracking = onNavigateToTracking,
                 onNavigateToScanner = onNavigateToScanner

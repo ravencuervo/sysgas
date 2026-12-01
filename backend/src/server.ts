@@ -330,12 +330,18 @@ const server = http.createServer(async (req, res) => {
       const ticket = `TK-${Date.now().toString().slice(-6)}`
       const metodoRaw = String(b.metodo_pago ?? 'efectivo').toLowerCase()
       const metodoPago = ['yape', 'plin', 'efectivo', 'tarjeta'].includes(metodoRaw) ? metodoRaw : 'efectivo'
+      let empresaId: string | undefined = optionalString(b.empresa_id, 64) ?? undefined
+      if (!empresaId) {
+        const emps = await sb<Array<{ id: string }>>('empresas_distribuidoras?select=id&estado=eq.activo&limit=1')
+        empresaId = emps[0]?.id
+      }
 
       const rows = await sb<Array<{ id: string; codigo_ticket: string }>>('pedidos', {
         method: 'POST',
         body: {
           codigo_ticket: ticket,
           cliente_id: user.id,
+          ...(empresaId ? { empresa_id: empresaId } : {}),
           nombre_destinatario: requireString(b.nombre_destinatario, 'nombre_destinatario', 2, 120),
           telefono_contacto: requireString(b.telefono_contacto, 'telefono_contacto', 6, 20),
           ciudad: requireString(b.ciudad ?? 'Puno', 'ciudad', 2, 80),
