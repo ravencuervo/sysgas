@@ -50,6 +50,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.rememberCameraPositionState
 import com.sysgas.app.core.network.SupabaseClientProvider
 import com.sysgas.app.ui.theme.JadeDark
 import com.sysgas.app.ui.theme.JadeMint
@@ -76,11 +82,15 @@ fun ProfileScreen(
     val initialPhone = user?.userMetadata?.get("telefono")?.jsonPrimitive?.content ?: ""
     val initialAddress = user?.userMetadata?.get("direccion")?.jsonPrimitive?.content ?: ""
     val initialReference = user?.userMetadata?.get("referencia")?.jsonPrimitive?.content ?: ""
+    val initialLat = user?.userMetadata?.get("latitud")?.jsonPrimitive?.content?.toDoubleOrNull() ?: -15.8402
+    val initialLng = user?.userMetadata?.get("longitud")?.jsonPrimitive?.content?.toDoubleOrNull() ?: -70.0219
 
     var displayName by remember { mutableStateOf(initialName) }
     var displayPhone by remember { mutableStateOf(initialPhone) }
     var displayAddress by remember { mutableStateOf(initialAddress) }
     var displayReference by remember { mutableStateOf(initialReference) }
+    var houseLat by remember { mutableStateOf(initialLat) }
+    var houseLng by remember { mutableStateOf(initialLng) }
     var isEditing by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     var saveMessage by remember { mutableStateOf<String?>(null) }
@@ -277,6 +287,38 @@ fun ProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Toca el mapa para fijar la ubicación exacta de tu casa:",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = JadeDark,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val cameraPositionState = rememberCameraPositionState {
+                            position = CameraPosition.fromLatLngZoom(LatLng(houseLat, houseLng), 15f)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(190.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        ) {
+                            GoogleMap(
+                                modifier = Modifier.fillMaxSize(),
+                                cameraPositionState = cameraPositionState,
+                                onMapClick = { latLng ->
+                                    houseLat = latLng.latitude
+                                    houseLng = latLng.longitude
+                                }
+                            ) {
+                                Marker(
+                                    state = MarkerState(position = LatLng(houseLat, houseLng)),
+                                    title = "Mi domicilio"
+                                )
+                            }
+                        }
                         Spacer(modifier = Modifier.height(14.dp))
                         Button(
                             onClick = {
@@ -295,6 +337,8 @@ fun ProfileScreen(
                                                 put("telefono", displayPhone.trim())
                                                 put("direccion", displayAddress.trim())
                                                 put("referencia", displayReference.trim())
+                                                put("latitud", houseLat.toString())
+                                                put("longitud", houseLng.toString())
                                             }
                                         }
                                         user?.id?.let { uid ->

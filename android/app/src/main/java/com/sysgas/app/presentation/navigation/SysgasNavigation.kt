@@ -148,6 +148,12 @@ fun SysgasNavigation() {
                     },
                     onNavigateToScanner = {
                         navController.navigate(SysgasScreen.Scanner.route)
+                    },
+                    onNavigateToHistory = {
+                        navController.navigate(SysgasScreen.History.route)
+                    },
+                    onNavigateToProfile = {
+                        navController.navigate(SysgasScreen.Profile.route)
                     }
                 )
             }

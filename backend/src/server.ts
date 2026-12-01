@@ -322,6 +322,17 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (req.method === 'GET' && pathname === '/api/mobile/empresas') {
+      const [empresas, locales, inventario, catalogo] = await Promise.all([
+        sb<Array<Record<string, unknown>>>('empresas_distribuidoras?select=id,razon_social,nombre_comercial,ciudad,direccion,telefono_contacto,estado&estado=eq.activo'),
+        sb<Array<Record<string, unknown>>>('locales_dispensa?select=id,empresa_id,nombre_local,ciudad,direccion,latitud,longitud,coordenadas,estado&estado=eq.activo'),
+        sb<Array<Record<string, unknown>>>('inventario_empresa?select=empresa_id,capacidad,stock'),
+        sb<Array<Record<string, unknown>>>('productos_catalogo?select=capacidad,nombre_comercial,precio_venta_pen,peso_neto_gas_kg,tara_promedio_kg,disponible_en_puno&disponible_en_puno=eq.true&order=peso_neto_gas_kg.asc'),
+      ])
+      send(req, res, 200, { empresas, locales, inventario, catalogo })
+      return
+    }
+
     if (req.method === 'POST' && pathname === '/api/mobile/pedidos') {
       const user = await requireAuth(req, ['cliente_comun', ...ADMIN_AND_STAFF])
       const b = await readJson(req)
@@ -347,6 +358,9 @@ const server = http.createServer(async (req, res) => {
           ciudad: requireString(b.ciudad ?? 'Puno', 'ciudad', 2, 80),
           direccion_entrega: requireString(b.direccion_entrega, 'direccion_entrega', 4, 300),
           referencia_direccion: optionalString(b.referencia_direccion, 300),
+          ...(typeof b.latitud_entrega === 'number' ? { latitud_entrega: b.latitud_entrega } : {}),
+          ...(typeof b.longitud_entrega === 'number' ? { longitud_entrega: b.longitud_entrega } : {}),
+          ...(typeof b.tiempo_estimado_minutos === 'number' ? { tiempo_estimado_minutos: Math.round(b.tiempo_estimado_minutos) } : {}),
           estado: 'pendiente',
           total_pedido_pen: total,
           metodo_pago: metodoPago,
