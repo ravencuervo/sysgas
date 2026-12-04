@@ -1,10 +1,10 @@
 import VehiclePhotos from './VehiclePhotos'
 import { reportCsv } from '../lib/report-csv'
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { db } from '../lib/supabase'
 import { friendlyError, cylinderStates } from '../lib/forms'
-import { parseBatch } from '../lib/codes'
+import { parseBatch, readCylinderCode } from '../lib/codes'
 import CodeScanner from './CodeScanner'
 
 const money = n => new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(n || 0)
@@ -27,8 +27,37 @@ function CylinderQR({ code }) {
     import('qrcode').then(m => m.default.toDataURL(`${window.location.origin}/balon/${encodeURIComponent(code)}`,{width:180,margin:2})).then(src => { if(active) setImage(src) }).catch(() => {})
     return () => {active=false}
   },[code])
-  return image && <a href={image} download={`${code}.png`}><img className="cylinder-qr" src={image} alt={`Descargar QR de ${code}`} /></a>
+  return image && <a href={image} download={`${code}.png`}>
+    <img className="cylinder-qr" src={image} alt="" />
+    <span>Descargar QR</span>
+  </a>
 }
+
+function CylinderLookup() {
+  const navigate = useNavigate()
+  const [error, setError] = useState('')
+  function openPassport(value) {
+    try {
+      navigate(`/balon/${encodeURIComponent(readCylinderCode(value))}`)
+    } catch (e) {
+      setError(friendlyError(e))
+    }
+  }
+  return <section className="module-form solid-card">
+    <h3>Consultar seguimiento del balón</h3>
+    <CodeScanner onCode={openPassport} />
+    <form onSubmit={event => {
+      event.preventDefault()
+      openPassport(new FormData(event.currentTarget).get('codigo'))
+    }}>
+      <label>Código o enlace QR<input name="codigo" required /></label>
+      <button className="btn btn-primary">Ver historial</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+  </section>
+}
+
+const plateSearchKey = value => String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 export default function CompanyOperations({ profile, section }) {
   const [company,setCompany] = useState(profile.empresa_id || '')
@@ -39,6 +68,7 @@ export default function CompanyOperations({ profile, section }) {
   const [busy,setBusy] = useState(false)
   const [loading,setLoading] = useState(true)
   const [batch,setBatch] = useState('')
+  const [plateQuery, setPlateQuery] = useState('')
   const [period,setPeriod] = useState(() => { const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); return {from:today.slice(0,8)+'01',to:today} })
   const [checkedAt] = useState(() => Date.now())
   const manager = ['empresa_admin','super_admin'].includes(profile.rol)
@@ -126,6 +156,10 @@ export default function CompanyOperations({ profile, section }) {
   const membership = action => (values,form) => run('gestion_membresia',{p_accion:action,p_datos:{...values,empresa_id:company}},form)
   const common = {busy:busy || loading}
   const staffOptions = cargo => source((data.staff || []).filter(p=>p.activo && p.rol===cargo),p=>p.nombres)
+  const vehicles = [
+    ...(data.motos || []).map(vehicle => ({ ...vehicle, kind: 'moto' })),
+    ...(data.trucks || []).map(vehicle => ({ ...vehicle, kind: 'camion' })),
+  ].filter(vehicle => plateSearchKey(vehicle.placa).includes(plateSearchKey(plateQuery)))
   return <section className="module">
     <div className="module__toolbar"><label>Empresa<select value={company} disabled={busy} onChange={e=>{setCompany(e.target.value);setNotice('')}}><option value="">Selecciona una empresa</option>{companies.map(c=><option key={c.id} value={c.id}>{c.razon_social}</option>)}</select></label><button className="btn btn-secondary" disabled={busy || loading} onClick={load}>Actualizar módulo</button></div>
     {error && <p className="panel__notice" role="alert">{error}</p>}{notice && <p className="dash-success" role="status">{notice}</p>}
@@ -158,7 +192,25 @@ export default function CompanyOperations({ profile, section }) {
       <div className="module-grid">
       {manager && <><Form {...common} title="Vehículo domiciliario" fields={[["placa","Placa"],["descripcion","Descripción"]]} submit={operation('moto')} />
       <Form {...common} title="Camión de transporte masivo" fields={[["placa","Placa"],["unidad","Número de unidad"],["capacidad","Capacidad de balones","number"]]} submit={operation('camion')} /></>}
-      </div>{[...(data.motos||[]).map(v=>({...v,kind:'moto'})),...(data.trucks||[]).map(v=>({...v,kind:'camion'}))].map(v=><article className="solid-card panel__order" key={v.id}><h3>{v.placa}</h3><p>{v.descripcion || v.numero_unidad} {v.capacidad_balones && `· ${v.capacidad_balones} balones`}</p><p>{v.activo?'Activo':'Fuera de servicio'}</p>{manager && <button className="btn btn-secondary" disabled={busy} onClick={()=>run('administrar_activo',{p_tipo:v.kind,p_id:v.id,p_activo:!v.activo})}>{v.activo?'Desactivar':'Activar'}</button>}{manager && <VehiclePhotos vehicle={v} />}</article>)}</>}
+      </div>
+      <div className="module__toolbar">
+        <label>Buscar por placa<input type="search" value={plateQuery} onChange={event => setPlateQuery(event.target.value)} /></label>
+      </div>
+      {!loading && !error && <div className="module-grid">
+        {vehicles.length === 0 && <p>{plateQuery ? 'No se encontraron vehículos con esa placa.' : 'Aún no hay vehículos registrados.'}</p>}
+        {vehicles.map(vehicle => <article className="solid-card panel__order" key={`${vehicle.kind}/${vehicle.id}`}>
+          <h3>Placa {vehicle.placa}</h3>
+          <p>{vehicle.kind === 'moto' ? 'Vehículo domiciliario' : 'Camión de transporte'}</p>
+          {vehicle.descripcion && <p>{vehicle.descripcion}</p>}
+          {vehicle.numero_unidad && <p>Unidad {vehicle.numero_unidad}</p>}
+          {vehicle.capacidad_balones != null && <p>Capacidad de {vehicle.capacidad_balones} balones</p>}
+          <p>{vehicle.activo ? 'Activo' : 'Fuera de servicio'}</p>
+          {manager && <button className="btn btn-secondary" disabled={busy} onClick={() => run('administrar_activo', { p_tipo: vehicle.kind, p_id: vehicle.id, p_activo: !vehicle.activo })}>{vehicle.activo ? 'Desactivar' : 'Activar'}</button>}
+          {manager && <VehiclePhotos vehicle={vehicle} />}
+        </article>)}
+      </div>}
+    </>}
+    {section === 'cilindros' && <CylinderLookup />}
     {company && section==='cilindros' && <><div className="module-grid">
       <Form {...common} title="Registrar balón" fields={[["codigo","Código único"],["serie","Serie de fabricación"],["capacidad","Capacidad","select",[['5kg','5 kg'],['10kg','10 kg'],['45kg','45 kg']]],["tara","Tara (kg)","number"]]} submit={operation('cilindro')} />
       <Form {...common} title="Registrar inspección" fields={[["codigo","Código del balón"],["detalle","Resultado de inspección","textarea"],["aprobado","Conformidad","select",[['true','Aprobado'],['false','Rechazado / mantenimiento']]]]} submit={operation('inspeccionar')} />

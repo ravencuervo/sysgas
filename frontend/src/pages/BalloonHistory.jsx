@@ -96,6 +96,7 @@ export default function BalloonHistory() {
             </p>
 
             <div className="px-bh__timeline">
+              {data.eventos.length === 0 && <p>Aún no hay eventos de trazabilidad para este balón.</p>}
               {data.eventos.map((ev, idx) => (
                 <div key={idx} className="px-bh__ev">
                   <div className="px-bh__ev-left">

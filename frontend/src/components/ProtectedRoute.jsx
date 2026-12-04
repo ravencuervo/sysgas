@@ -28,7 +28,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
         }
         const { data: perfil, error } = await db()
           .from('perfiles')
-          .select('rol,activo')
+          .select('rol,activo,empresa_id')
           .eq('id', session.user.id)
           .single()
         if (error || !perfil || !perfil.activo) {
@@ -37,7 +37,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
         }
         const ok = allowedRoles.includes(perfil.rol)
         if (active) {
-          setState({ checking: false, allowed: ok, redirect: ok ? null : homeForRole(perfil.rol), rol: perfil.rol })
+          setState({ checking: false, allowed: ok, redirect: ok ? null : homeForRole(perfil.rol), profile: perfil })
         }
       } catch {
         if (active) setState({ checking: false, allowed: false, redirect: '/login', rol: null })
@@ -72,5 +72,5 @@ export default function ProtectedRoute({ allowedRoles, children }) {
     )
   }
 
-  return children
+  return typeof children === 'function' ? children(state.profile) : children
 }
