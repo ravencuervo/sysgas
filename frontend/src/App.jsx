@@ -52,7 +52,7 @@ export default function App() {
             path="/panel"
             element={
               <ProtectedRoute allowedRoles={['super_admin', 'empresa_admin']}>
-                <CompanyPanel />
+                {profile => <CompanyPanel profile={profile} />}
               </ProtectedRoute>
             }
           />

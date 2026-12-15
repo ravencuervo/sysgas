@@ -15,11 +15,13 @@ import {
   mapOrder,
 } from '../lib/mappers.js'
 import HeroWaveGrid from '../components/HeroWaveGrid.jsx'
+import CompanyOperations from '../components/CompanyOperations.jsx'
 import AdminCharts from './admin/AdminCharts.jsx'
 import { formatCap, mapsUrl } from './admin/adminData.js'
 import CompanyModal from './company/CompanyModal.jsx'
 import { COMPANY_INFO } from './company/companyData.js'
 import './AdminPanel.css'
+import './Panel.css'
 
 const NAV_ITEMS = [
   { id: 'dashboard', icon: 'bi-bar-chart-line', label: 'Dashboard y reportes' },
@@ -27,6 +29,8 @@ const NAV_ITEMS = [
   { id: 'inventario', icon: 'bi-box-seam', label: 'Precios y lotes QR' },
   { id: 'locales', icon: 'bi-geo-alt', label: 'Locales y cobertura' },
   { id: 'repartidores', icon: 'bi-truck', label: 'Repartidores' },
+  { id: 'vehiculos', icon: 'bi-car-front', label: 'Vehículos y placas' },
+  { id: 'cilindros', icon: 'bi-qr-code', label: 'Seguimiento QR' },
 ]
 
 const ORDER_STATUS = {
@@ -38,7 +42,7 @@ const ORDER_STATUS = {
   cancelado: 'Cancelado',
 }
 
-export default function CompanyPanel() {
+export default function CompanyPanel({ profile }) {
   const navigate = useNavigate()
   const [tab, setTab] = useState('dashboard')
   const [orders, setOrders] = useState([])
@@ -326,13 +330,14 @@ export default function CompanyPanel() {
         </header>
 
         <div className="adm__content" key={tab}>
-          {loadError && (
+          {(tab === 'vehiculos' || tab === 'cilindros') && <CompanyOperations profile={profile} section={tab} />}
+          {tab !== 'vehiculos' && tab !== 'cilindros' && loadError && (
             <div className="adm__notice" role="alert" style={{ backgroundColor: '#FDE1DA', borderLeftColor: '#B42318', color: '#8A1C12' }}>
               <i className="bi bi-exclamation-triangle-fill" />
               <span>Sin conexión con backend ({loadError}). Inicia `backend` con `npm run dev`.</span>
             </div>
           )}
-          {loading && !loadError && <PanelSkeleton />}
+          {tab !== 'vehiculos' && tab !== 'cilindros' && loading && !loadError && <PanelSkeleton />}
 
           {tab === 'dashboard' && (
             <section className="adm__view" aria-labelledby="cmp-dash-title">
