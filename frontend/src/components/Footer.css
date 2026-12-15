@@ -11,9 +11,9 @@
 
 /* ─── 1. ZONA SUPERIOR: 3 COLUMNAS INSTITUCIONALES ─── */
 .px-footer-ref__top {
-  background-color: #062118;
+  background-color: #112A21;
   /* Verde oscuro profundo institucional */
-  border-top: 2px solid #00A878;
+  border-top: 2px solid #1F4A3A;
   padding: clamp(54px, 7vw, 84px) 0 clamp(44px, 5vw, 68px) 0;
   color: #FFFFFF;
 }
@@ -51,12 +51,11 @@
   width: 92px;
   height: 92px;
   border-radius: 50%;
-  border: 1.5px dashed #00D294;
+  border: 1.5px dashed #EE4129;
   background-color: rgba(0, 0, 0, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
 .px-footer-ref__seal-svg {
@@ -78,7 +77,7 @@
 }
 
 .px-footer-ref__seal-text {
-  fill: #A3F5DC;
+  fill: #F7907E;
   font-family: var(--font-mono);
   font-size: 8.5px;
   font-weight: 800;
@@ -96,7 +95,7 @@
 }
 
 .px-footer-ref__seal-center i {
-  color: #00D294;
+  color: #EE4129;
   font-size: 1.5rem;
   margin-bottom: 2px;
 }
@@ -144,7 +143,6 @@
   letter-spacing: 0.02em;
   margin-top: 18px;
   margin-bottom: 0;
-  text-shadow: none !important;
 }
 
 /* Columna Derecha: Contacto + Redes Sociales */
@@ -172,14 +170,14 @@
 }
 
 .px-footer-ref__contact-item i {
-  color: #00D294;
+  color: #EE4129;
   font-size: 1.15rem;
   width: 22px;
   flex-shrink: 0;
 }
 
 .px-footer-ref__contact-item strong {
-  color: #A3F5DC;
+  color: #F7907E;
   margin-right: 4px;
 }
 
@@ -206,11 +204,10 @@
 }
 
 .px-footer-ref__social-btn:hover {
-  background-color: #00A878;
-  border-color: #00D294;
+  background-color: #1F4A3A;
+  border-color: #EE4129;
   color: #FFFFFF;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 168, 120, 0.35);
 }
 
 /* ─── 2. ZONA INFERIOR: FRANJA CONTRASTE PROFUNDO ─── */
@@ -248,7 +245,7 @@
   user-select: none;
   cursor: default;
   display: inline-block;
-  color: #00D294;
+  color: #EE4129;
 }
 
 /* Líneas Legales Centrales */
@@ -264,7 +261,7 @@
 .px-footer-ref__legal-sub {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #A3F5DC;
+  color: #F7907E;
   margin-bottom: 5px;
 }
 
@@ -297,7 +294,7 @@
 }
 
 .px-footer-ref__bottom-social a:hover {
-  color: #00D294;
+  color: #EE4129;
   transform: translateY(-1px);
 }
 

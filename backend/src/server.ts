@@ -25,6 +25,16 @@ const ADMIN_AND_STAFF: ReadonlyArray<AuthProfile['rol']> = [
 ]
 const MANAGERS: ReadonlyArray<AuthProfile['rol']> = ['super_admin', 'empresa_admin']
 
+const ESTADOS_PEDIDO = [
+  'pendiente',
+  'confirmado',
+  'asignado_chofer',
+  'en_camino',
+  'en_puerta',
+  'entregado',
+  'cancelado',
+] as const
+
 async function requireAuth(req: IncomingMessage, allowedRoles: ReadonlyArray<AuthProfile['rol']>): Promise<AuthProfile> {
   const auth = req.headers.authorization ?? ''
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
@@ -33,6 +43,40 @@ async function requireAuth(req: IncomingMessage, allowedRoles: ReadonlyArray<Aut
     throw new HttpError(403, 'No tienes permisos para realizar esta acción.')
   }
   return profile
+}
+
+async function resolveEmpresaId(profile: AuthProfile, candidate?: unknown): Promise<string> {
+  const explicit = optionalString(candidate, 64)
+  if (explicit) return explicit
+  if (profile.empresa_id) return profile.empresa_id
+  const emps = await sb<Array<{ id: string }>>('empresas_distribuidoras?select=id&estado=eq.activo&limit=1')
+  if (!emps[0]?.id) {
+    throw new HttpError(400, 'No hay una empresa distribuidora activa registrada.')
+  }
+  return emps[0].id
+}
+
+function normalizeMetodoPago(value: unknown): 'efectivo' | 'yape' | 'plin' | 'tarjeta' {
+  const raw = String(value ?? 'efectivo').trim().toLowerCase()
+  if (raw === 'yape' || raw === 'plin' || raw === 'tarjeta' || raw === 'efectivo') {
+    return raw
+  }
+  return 'efectivo'
+}
+
+function normalizeEstadoPedido(value: unknown): (typeof ESTADOS_PEDIDO)[number] {
+  const raw = String(value ?? 'pendiente').trim().toLowerCase()
+  if (raw === 'en_ruta') return 'en_camino'
+  if (raw === 'asignado') return 'asignado_chofer'
+  return requireEnum(raw, 'estado', ESTADOS_PEDIDO)
+}
+
+function parseCoords(coords: string): { latitud?: number; longitud?: number } {
+  const parts = coords.split(',').map((s) => Number(s.trim()))
+  if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+    return { latitud: parts[0], longitud: parts[1] }
+  }
+  return {}
 }
 
 function resolveCorsOrigin(req: IncomingMessage): string {
@@ -79,38 +123,6 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
   }
 }
 
-async function handleSimpleCrud(
-  req: IncomingMessage,
-  res: ServerResponse,
-  pathname: string,
-  prefix: string,
-  table: string
-): Promise<boolean> {
-  const re = new RegExp(`^${prefix}(?:/([^/]+))?$`)
-  const match = pathname.match(re)
-  if (!match) return false
-  const id = match[1]
-
-  if (req.method === 'POST' && !id) {
-    const body = await readJson(req)
-    const rows = await sb<unknown[]>(table, { method: 'POST', body })
-    send(req, res, 201, rows[0] ?? null)
-    return true
-  }
-  if (req.method === 'PATCH' && id) {
-    const body = await readJson(req)
-    const rows = await sb<unknown[]>(`${table}?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body })
-    send(req, res, 200, rows[0] ?? null)
-    return true
-  }
-  if (req.method === 'DELETE' && id) {
-    await sb(`${table}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
-    send(req, res, 200, { ok: true })
-    return true
-  }
-  return false
-}
-
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     send(req, res, 204, {})
@@ -127,6 +139,7 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
+    // ─── Solicitudes públicas de afiliación ───
     if (req.method === 'POST' && pathname === '/api/afiliaciones') {
       const b = await readJson(req)
       const rows = await sb<unknown[]>('solicitudes_afiliacion', {
@@ -144,6 +157,7 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
+    // ─── Resumen operativo (/admin, /panel, /gasero) ───
     if (req.method === 'GET' && pathname === '/api/admin/resumen') {
       await requireAuth(req, ADMIN_AND_STAFF)
       const [afiliaciones, locales, lotes, pedidos, vehiculos, catalog, incidencias, notificaciones] = await Promise.all([
@@ -160,6 +174,7 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
+    // ─── Gestión de afiliaciones (Super Admin) ───
     const matchAff = pathname.match(/^\/api\/admin\/afiliaciones\/([^/]+)$/)
     if (matchAff?.[1]) {
       await requireAuth(req, ['super_admin'])
@@ -189,22 +204,33 @@ const server = http.createServer(async (req, res) => {
               telefono_contacto: updated.telefono,
               correo_contacto: updated.correo,
               volumen_estimado_mensual: updated.volumen_mensual_balones,
+              estado: 'activo',
             },
           })
           const emp = emps[0]
           if (emp) {
-            await sb('locales_dispensa', {
-              method: 'POST',
-              body: {
-                empresa_id: emp.id,
-                nombre_local: `Sede ${String(updated.ciudad)} — ${String(updated.nombre_empresa)}`,
-                tipo: 'Distribuidora afiliada',
-                ruc,
-                ciudad: updated.ciudad,
-                direccion,
-                estado: 'piloto',
-              },
-            })
+            await Promise.all([
+              sb('locales_dispensa', {
+                method: 'POST',
+                body: {
+                  empresa_id: emp.id,
+                  nombre_local: `Sede ${String(updated.ciudad)} — ${String(updated.nombre_empresa)}`,
+                  tipo: 'Distribuidora afiliada',
+                  ruc,
+                  ciudad: updated.ciudad,
+                  direccion,
+                  estado: 'activo',
+                },
+              }),
+              sb('suscripciones_empresas', {
+                method: 'POST',
+                body: {
+                  empresa_id: emp.id,
+                  estado: 'activa',
+                  vigente_hasta: new Date(Date.now() + 365 * 86400000).toISOString(),
+                },
+              }).catch(() => {}),
+            ])
           }
         }
         send(req, res, 200, updated ?? null)
@@ -217,34 +243,30 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname.startsWith('/api/admin/locales')) {
-      await requireAuth(req, MANAGERS)
-      if (await handleSimpleCrud(req, res, pathname, '/api/admin/locales', 'locales_dispensa')) return
-    }
-
-    const matchLote = pathname.match(/^\/api\/admin\/lotes(?:\/([^/]+))?$/)
-    if (matchLote) {
-      await requireAuth(req, MANAGERS)
-      const id = matchLote[1]
+    // ─── Locales de dispensa ───
+    const matchLoc = pathname.match(/^\/api\/admin\/locales(?:\/([^/]+))?$/)
+    if (matchLoc) {
+      const user = await requireAuth(req, MANAGERS)
+      const id = matchLoc[1]
       if (req.method === 'POST' && !id) {
         const b = await readJson(req)
-        const cantidad = Math.round(requireNumber(b.cantidad, 'cantidad', 1, 5000))
-        const tara = requireNumber(b.tara_unitaria_kg, 'tara_unitaria_kg', 0, 200)
-        const neto = requireNumber(b.peso_neto_unitario_kg, 'peso_neto_unitario_kg', 0, 200)
-        const rows = await sb<unknown[]>('lotes_balones', {
+        const empresaId = await resolveEmpresaId(user, b.empresa_id)
+        const coordsStr = optionalString(b.coordenadas, 120)
+        const parsed = parseCoords(coordsStr)
+        const rows = await sb<unknown[]>('locales_dispensa', {
           method: 'POST',
           body: {
-            codigo_lote: requireString(b.codigo_lote, 'codigo_lote', 2, 60),
-            local_id: b.local_id ?? null,
-            capacidad: normalizeCapacidad(b.capacidad),
-            cantidad,
-            movimiento: requireEnum(b.movimiento, 'movimiento', ['Entrada', 'Salida']),
-            tara_unitaria_kg: tara,
-            peso_neto_unitario_kg: neto,
-            peso_total_kg: Number((cantidad * (tara + neto)).toFixed(2)),
-            calidad: requireEnum(b.calidad ?? 'Apto', 'calidad', ['Apto', 'En inspección', 'Mantenimiento']),
-            codigos_qr: optionalString(b.codigos_qr, 300),
-            ultima_prueba: optionalString(b.ultima_prueba, 20) || undefined,
+            empresa_id: empresaId,
+            nombre_local: requireString(b.nombre_local, 'nombre_local', 2, 160),
+            tipo: requireEnum(b.tipo ?? 'Distribuidora afiliada', 'tipo', ['Sede propia', 'Distribuidora afiliada', 'Centro de dispensa']),
+            ruc: optionalString(b.ruc, 11) || null,
+            ciudad: requireString(b.ciudad ?? 'Puno', 'ciudad', 2, 80),
+            zona: optionalString(b.zona, 120),
+            direccion: requireString(b.direccion, 'direccion', 4, 300),
+            coordenadas: coordsStr,
+            ...(parsed.latitud !== undefined ? { latitud: parsed.latitud } : {}),
+            ...(parsed.longitud !== undefined ? { longitud: parsed.longitud } : {}),
+            estado: requireEnum(b.estado ?? 'activo', 'estado', ['activo', 'piloto', 'suspendido', 'inactivo']),
           },
         })
         send(req, res, 201, rows[0] ?? null)
@@ -252,12 +274,122 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'PATCH' && id) {
         const b = await readJson(req)
+        const patch: Record<string, unknown> = {}
+        if (b.nombre_local !== undefined) patch.nombre_local = requireString(b.nombre_local, 'nombre_local', 2, 160)
+        if (b.tipo !== undefined) patch.tipo = requireEnum(b.tipo, 'tipo', ['Sede propia', 'Distribuidora afiliada', 'Centro de dispensa'])
+        if (b.ruc !== undefined) patch.ruc = optionalString(b.ruc, 11) || null
+        if (b.ciudad !== undefined) patch.ciudad = requireString(b.ciudad, 'ciudad', 2, 80)
+        if (b.zona !== undefined) patch.zona = optionalString(b.zona, 120)
+        if (b.direccion !== undefined) patch.direccion = requireString(b.direccion, 'direccion', 4, 300)
+        if (b.coordenadas !== undefined) {
+          const coordsStr = optionalString(b.coordenadas, 120)
+          patch.coordenadas = coordsStr
+          const parsed = parseCoords(coordsStr)
+          if (parsed.latitud !== undefined) patch.latitud = parsed.latitud
+          if (parsed.longitud !== undefined) patch.longitud = parsed.longitud
+        }
+        if (b.estado !== undefined) patch.estado = requireEnum(b.estado, 'estado', ['activo', 'piloto', 'suspendido', 'inactivo'])
+        const rows = await sb<unknown[]>(`locales_dispensa?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        send(req, res, 200, rows[0] ?? null)
+        return
+      }
+      if (req.method === 'DELETE' && id) {
+        await sb(`locales_dispensa?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        send(req, res, 200, { ok: true })
+        return
+      }
+    }
+
+    // ─── Lotes de balones + generación QR individual ───
+    const matchLote = pathname.match(/^\/api\/admin\/lotes(?:\/([^/]+))?$/)
+    if (matchLote) {
+      const user = await requireAuth(req, MANAGERS)
+      const id = matchLote[1]
+      if (req.method === 'POST' && !id) {
+        const b = await readJson(req)
+        const empresaId = await resolveEmpresaId(user, b.empresa_id)
+        const cantidad = Math.round(requireNumber(b.cantidad, 'cantidad', 1, 5000))
+        const tara = requireNumber(b.tara_unitaria_kg, 'tara_unitaria_kg', 0, 200)
+        const neto = requireNumber(b.peso_neto_unitario_kg, 'peso_neto_unitario_kg', 0, 200)
+        const codigoLote = requireString(b.codigo_lote, 'codigo_lote', 2, 60)
+        const capacidadNorm = normalizeCapacidad(b.capacidad)
+        const calidadVal = requireEnum(b.calidad ?? 'Apto', 'calidad', ['Apto', 'En inspección', 'Mantenimiento'])
+        const rawCodes = optionalString(b.codigos_qr, 2000)
+        const qrList = rawCodes
+          ? rawCodes.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean)
+          : Array.from({ length: Math.min(cantidad, 100) }, (_, idx) => `${codigoLote}-${String(idx + 1).padStart(3, '0')}`)
+
+        const rows = await sb<unknown[]>('lotes_balones', {
+          method: 'POST',
+          body: {
+            empresa_id: empresaId,
+            local_id: b.local_id || null,
+            codigo_lote: codigoLote,
+            capacidad: capacidadNorm,
+            cantidad,
+            movimiento: requireEnum(b.movimiento, 'movimiento', ['Entrada', 'Salida']),
+            tara_unitaria_kg: tara,
+            peso_neto_unitario_kg: neto,
+            peso_total_kg: Number((cantidad * (tara + neto)).toFixed(2)),
+            calidad: calidadVal,
+            codigos_qr: qrList.join(', ').slice(0, 300),
+            ultima_prueba: optionalString(b.ultima_prueba, 20) || undefined,
+            registrado_por: user.id,
+          },
+        })
+
+        if (qrList.length > 0) {
+          const bruto = Number((tara + neto).toFixed(2))
+          const cilPayloads = qrList.map((qr) => ({
+            empresa_duena_id: empresaId,
+            codigo_qr: qr,
+            numero_serie_fabricacion: qr,
+            capacidad: capacidadNorm,
+            tara_calibrada_kg: tara,
+            peso_bruto_actual_kg: bruto,
+            estado: 'en_almacen',
+            aprobado_calidad: calidadVal === 'Apto',
+          }))
+          const insertedCils = await sb<Array<{ id: string }>>('cilindros', {
+            method: 'POST',
+            body: cilPayloads,
+          }).catch(() => [])
+
+          if (insertedCils.length > 0) {
+            await sb('cilindros_trazabilidad', {
+              method: 'POST',
+              body: insertedCils.map((c) => ({
+                cilindro_id: c.id,
+                tipo_evento: 'Llenado y Control de Tara',
+                descripcion: `Lote ${codigoLote} · Tara ${tara} kg · Neto ${neto} kg · Calidad: ${calidadVal}`,
+                es_conforme: calidadVal === 'Apto',
+                peso_registrado_kg: bruto,
+              })),
+            }).catch(() => {})
+          }
+        }
+
+        send(req, res, 201, rows[0] ?? null)
+        return
+      }
+      if (req.method === 'PATCH' && id) {
+        const b = await readJson(req)
+        const patch: Record<string, unknown> = {}
+        if (b.codigo_lote !== undefined) patch.codigo_lote = requireString(b.codigo_lote, 'codigo_lote', 2, 60)
+        if (b.local_id !== undefined) patch.local_id = b.local_id || null
+        if (b.capacidad !== undefined) patch.capacidad = normalizeCapacidad(b.capacidad)
+        if (b.cantidad !== undefined) patch.cantidad = Math.round(requireNumber(b.cantidad, 'cantidad', 1, 5000))
+        if (b.movimiento !== undefined) patch.movimiento = requireEnum(b.movimiento, 'movimiento', ['Entrada', 'Salida'])
+        if (b.tara_unitaria_kg !== undefined) patch.tara_unitaria_kg = requireNumber(b.tara_unitaria_kg, 'tara_unitaria_kg', 0, 200)
+        if (b.peso_neto_unitario_kg !== undefined) patch.peso_neto_unitario_kg = requireNumber(b.peso_neto_unitario_kg, 'peso_neto_unitario_kg', 0, 200)
+        if (b.peso_total_kg !== undefined) patch.peso_total_kg = requireNumber(b.peso_total_kg, 'peso_total_kg', 0, 1000000)
+        if (b.calidad !== undefined) patch.calidad = requireEnum(b.calidad, 'calidad', ['Apto', 'En inspección', 'Mantenimiento'])
+        if (b.codigos_qr !== undefined) patch.codigos_qr = optionalString(b.codigos_qr, 300)
+        if (b.ultima_prueba) patch.ultima_prueba = optionalString(b.ultima_prueba, 20)
+
         const rows = await sb<unknown[]>(`lotes_balones?id=eq.${encodeURIComponent(id)}`, {
           method: 'PATCH',
-          body: {
-            ...b,
-            ...(b.capacidad ? { capacidad: normalizeCapacidad(b.capacidad) } : {}),
-          },
+          body: patch,
         })
         send(req, res, 200, rows[0] ?? null)
         return
@@ -269,12 +401,14 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    // ─── Pedidos (/admin, /panel, /gasero) ───
     const matchPed = pathname.match(/^\/api\/admin\/pedidos(?:\/([^/]+))?$/)
     if (matchPed) {
-      await requireAuth(req, req.method === 'PATCH' ? ADMIN_AND_STAFF : MANAGERS)
+      const user = await requireAuth(req, req.method === 'PATCH' ? ADMIN_AND_STAFF : MANAGERS)
       const id = matchPed[1]
       if (req.method === 'POST' && !id) {
         const b = await readJson(req)
+        const empresaId = await resolveEmpresaId(user, b.empresa_id)
         const total = requireNumber(b.total_pedido_pen ?? 46, 'total_pedido_pen', 1, 100000)
         const cantidad = Math.round(requireNumber(b.cantidad ?? 1, 'cantidad', 1, 100))
         const ticket = optionalString(b.codigo_ticket, 32) || `TK-${Date.now().toString().slice(-6)}`
@@ -282,15 +416,17 @@ const server = http.createServer(async (req, res) => {
           method: 'POST',
           body: {
             codigo_ticket: ticket,
+            empresa_id: empresaId,
             nombre_destinatario: requireString(b.nombre_destinatario, 'nombre_destinatario', 2, 120),
-            telefono_contacto: requireString(b.telefono_contacto, 'telefono_contacto', 7, 20),
+            telefono_contacto: requireString(b.telefono_contacto, 'telefono_contacto', 6, 20),
             ciudad: requireString(b.ciudad ?? 'Puno', 'ciudad', 2, 80),
             direccion_entrega: requireString(b.direccion_entrega, 'direccion_entrega', 4, 300),
             coordenadas: optionalString(b.coordenadas, 120),
-            estado: optionalString(b.estado, 40) || 'pendiente',
+            estado: normalizeEstadoPedido(b.estado),
             total_pedido_pen: total,
-            metodo_pago: optionalString(b.metodo_pago, 30) || 'Efectivo',
+            metodo_pago: normalizeMetodoPago(b.metodo_pago),
             vacio_recuperado: Boolean(b.vacio_recuperado),
+            ...(b.peso_bruto_entrega_kg != null ? { peso_bruto_entrega_kg: requireNumber(b.peso_bruto_entrega_kg, 'peso_bruto_entrega_kg', 0, 500) } : {}),
           },
         })
         const row = rows[0]
@@ -311,7 +447,42 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'PATCH' && id) {
         const b = await readJson(req)
-        const rows = await sb<unknown[]>(`pedidos?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: b })
+        const patch: Record<string, unknown> = {}
+        if (b.nombre_destinatario !== undefined) patch.nombre_destinatario = requireString(b.nombre_destinatario, 'nombre_destinatario', 2, 120)
+        if (b.telefono_contacto !== undefined) patch.telefono_contacto = requireString(b.telefono_contacto, 'telefono_contacto', 6, 20)
+        if (b.ciudad !== undefined) patch.ciudad = requireString(b.ciudad, 'ciudad', 2, 80)
+        if (b.direccion_entrega !== undefined) patch.direccion_entrega = requireString(b.direccion_entrega, 'direccion_entrega', 4, 300)
+        if (b.coordenadas !== undefined) patch.coordenadas = optionalString(b.coordenadas, 120)
+        if (b.estado !== undefined) {
+          const est = normalizeEstadoPedido(b.estado)
+          patch.estado = est
+          if (est === 'entregado') {
+            patch.fecha_hora_entrega = new Date().toISOString()
+            patch.estado_pago = 'pagado'
+          }
+        }
+        if (b.total_pedido_pen !== undefined) patch.total_pedido_pen = requireNumber(b.total_pedido_pen, 'total_pedido_pen', 1, 100000)
+        if (b.metodo_pago !== undefined) patch.metodo_pago = normalizeMetodoPago(b.metodo_pago)
+        if (b.vacio_recuperado !== undefined) patch.vacio_recuperado = Boolean(b.vacio_recuperado)
+        if (b.tara_entrega_kg !== undefined && b.tara_entrega_kg !== null) patch.tara_entrega_kg = requireNumber(b.tara_entrega_kg, 'tara_entrega_kg', 0, 200)
+        if (b.peso_bruto_entrega_kg !== undefined && b.peso_bruto_entrega_kg !== null) patch.peso_bruto_entrega_kg = requireNumber(b.peso_bruto_entrega_kg, 'peso_bruto_entrega_kg', 0, 500)
+        if (b.peso_neto_entrega_kg !== undefined && b.peso_neto_entrega_kg !== null) patch.peso_neto_entrega_kg = requireNumber(b.peso_neto_entrega_kg, 'peso_neto_entrega_kg', 0, 500)
+
+        const rows = await sb<unknown[]>(`pedidos?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+
+        if (b.capacidad !== undefined || b.cantidad !== undefined) {
+          const itemPatch: Record<string, unknown> = {}
+          if (b.capacidad !== undefined) itemPatch.capacidad = normalizeCapacidad(b.capacidad)
+          if (b.cantidad !== undefined) itemPatch.cantidad = Math.round(requireNumber(b.cantidad, 'cantidad', 1, 100))
+          if (b.total_pedido_pen !== undefined) {
+            const qty = (itemPatch.cantidad as number) || 1
+            const tot = requireNumber(b.total_pedido_pen, 'total_pedido_pen', 1, 100000)
+            itemPatch.subtotal_pen = tot
+            itemPatch.precio_unitario_pen = Number((tot / qty).toFixed(2))
+          }
+          await sb(`pedido_items?pedido_id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: itemPatch }).catch(() => {})
+        }
+
         send(req, res, 200, rows[0] ?? null)
         return
       }
@@ -322,11 +493,12 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    // ─── Endpoints Móvil ───
     if (req.method === 'GET' && pathname === '/api/mobile/empresas') {
       const [empresas, locales, inventario, catalogo] = await Promise.all([
         sb<Array<Record<string, unknown>>>('empresas_distribuidoras?select=id,razon_social,nombre_comercial,ciudad,direccion,telefono_contacto,estado&estado=eq.activo'),
         sb<Array<Record<string, unknown>>>('locales_dispensa?select=id,empresa_id,nombre_local,ciudad,direccion,latitud,longitud,coordenadas,estado&estado=eq.activo'),
-        sb<Array<Record<string, unknown>>>('inventario_empresa?select=empresa_id,capacidad,stock'),
+        sb<Array<Record<string, unknown>>>('inventario_empresa?select=empresa_id,capacidad,precio_pen,stock'),
         sb<Array<Record<string, unknown>>>('productos_catalogo?select=capacidad,nombre_comercial,precio_venta_pen,peso_neto_gas_kg,tara_promedio_kg,disponible_en_puno&disponible_en_puno=eq.true&order=peso_neto_gas_kg.asc'),
       ])
       send(req, res, 200, { empresas, locales, inventario, catalogo })
@@ -339,20 +511,15 @@ const server = http.createServer(async (req, res) => {
       const total = requireNumber(b.total_pedido_pen ?? 48, 'total_pedido_pen', 1, 100000)
       const cantidad = Math.round(requireNumber(b.cantidad ?? 1, 'cantidad', 1, 50))
       const ticket = `TK-${Date.now().toString().slice(-6)}`
-      const metodoRaw = String(b.metodo_pago ?? 'efectivo').toLowerCase()
-      const metodoPago = ['yape', 'plin', 'efectivo', 'tarjeta'].includes(metodoRaw) ? metodoRaw : 'efectivo'
-      let empresaId: string | undefined = optionalString(b.empresa_id, 64) ?? undefined
-      if (!empresaId) {
-        const emps = await sb<Array<{ id: string }>>('empresas_distribuidoras?select=id&estado=eq.activo&limit=1')
-        empresaId = emps[0]?.id
-      }
+      const metodoPago = normalizeMetodoPago(b.metodo_pago)
+      const empresaId = await resolveEmpresaId(user, b.empresa_id)
 
       const rows = await sb<Array<{ id: string; codigo_ticket: string }>>('pedidos', {
         method: 'POST',
         body: {
           codigo_ticket: ticket,
           cliente_id: user.id,
-          ...(empresaId ? { empresa_id: empresaId } : {}),
+          empresa_id: empresaId,
           nombre_destinatario: requireString(b.nombre_destinatario, 'nombre_destinatario', 2, 120),
           telefono_contacto: requireString(b.telefono_contacto, 'telefono_contacto', 6, 20),
           ciudad: requireString(b.ciudad ?? 'Puno', 'ciudad', 2, 80),
@@ -383,17 +550,118 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
-    if (pathname.startsWith('/api/admin/vehiculos')) {
-      await requireAuth(req, MANAGERS)
-      if (await handleSimpleCrud(req, res, pathname, '/api/admin/vehiculos', 'vehiculos_reparto')) return
+    // ─── Vehículos de reparto (mapeado a columnas reales de vehiculos_reparto) ───
+    const matchVeh = pathname.match(/^\/api\/admin\/vehiculos(?:\/([^/]+))?$/)
+    if (matchVeh) {
+      const user = await requireAuth(req, MANAGERS)
+      const id = matchVeh[1]
+      if (req.method === 'POST' && !id) {
+        const b = await readJson(req)
+        const empresaId = await resolveEmpresaId(user, b.empresa_id)
+        const placa = requireString(b.placa, 'placa', 5, 10).toUpperCase()
+        const descParts = [
+          optionalString(b.descripcion, 120),
+          optionalString(b.nombre_unidad, 80),
+          optionalString(b.chofer_asignado, 80),
+          optionalString(b.telefono_conductor, 20),
+        ].filter(Boolean)
+        const uniqueParts = [...new Set(descParts)]
+        const descripcion = uniqueParts.join(' · ') || `Unidad ${placa}`
+
+        const rows = await sb<unknown[]>('vehiculos_reparto', {
+          method: 'POST',
+          body: {
+            empresa_id: empresaId,
+            placa,
+            descripcion,
+            activo: b.activo !== undefined ? Boolean(b.activo) : true,
+          },
+        })
+        send(req, res, 201, rows[0] ?? null)
+        return
+      }
+      if (req.method === 'PATCH' && id) {
+        const b = await readJson(req)
+        const patch: Record<string, unknown> = {}
+        if (b.placa !== undefined) patch.placa = requireString(b.placa, 'placa', 5, 10).toUpperCase()
+        if (b.descripcion !== undefined || b.nombre_unidad !== undefined || b.chofer_asignado !== undefined) {
+          const descParts = [
+            optionalString(b.descripcion, 120),
+            optionalString(b.nombre_unidad, 80),
+            optionalString(b.chofer_asignado, 80),
+            optionalString(b.telefono_conductor, 20),
+          ].filter(Boolean)
+          const uniqueParts = [...new Set(descParts)]
+          if (uniqueParts.length > 0) patch.descripcion = uniqueParts.join(' · ')
+        }
+        if (b.activo !== undefined) patch.activo = Boolean(b.activo)
+        const rows = await sb<unknown[]>(`vehiculos_reparto?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        send(req, res, 200, rows[0] ?? null)
+        return
+      }
+      if (req.method === 'DELETE' && id) {
+        await sb(`vehiculos_reparto?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        send(req, res, 200, { ok: true })
+        return
+      }
     }
-    if (pathname.startsWith('/api/admin/catalogo')) {
+
+    // ─── Catálogo de productos ───
+    const matchCat = pathname.match(/^\/api\/admin\/catalogo\/([^/]+)$/)
+    if (matchCat?.[1]) {
       await requireAuth(req, MANAGERS)
-      if (await handleSimpleCrud(req, res, pathname, '/api/admin/catalogo', 'productos_catalogo')) return
+      const id = matchCat[1]
+      if (req.method === 'PATCH') {
+        const b = await readJson(req)
+        const patch: Record<string, unknown> = {}
+        if (b.precio_venta_pen !== undefined) patch.precio_venta_pen = requireNumber(b.precio_venta_pen, 'precio_venta_pen', 1, 10000)
+        if (b.nombre_comercial !== undefined) patch.nombre_comercial = requireString(b.nombre_comercial, 'nombre_comercial', 2, 80)
+        if (b.disponible_en_puno !== undefined) patch.disponible_en_puno = Boolean(b.disponible_en_puno)
+        const rows = await sb<unknown[]>(`productos_catalogo?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        send(req, res, 200, rows[0] ?? null)
+        return
+      }
     }
-    if (pathname.startsWith('/api/incidencias')) {
-      await requireAuth(req, ADMIN_AND_STAFF)
-      if (await handleSimpleCrud(req, res, pathname, '/api/incidencias', 'incidencias')) return
+
+    // ─── Incidencias (/gasero, /panel, /admin) ───
+    const matchInc = pathname.match(/^\/api\/incidencias(?:\/([^/]+))?$/)
+    if (matchInc) {
+      const user = await requireAuth(req, ADMIN_AND_STAFF)
+      const id = matchInc[1]
+      if (req.method === 'POST' && !id) {
+        const b = await readJson(req)
+        const empresaId = await resolveEmpresaId(user, b.empresa_id)
+        const tipo = optionalString(b.tipo, 60)
+        const descRaw = requireString(b.descripcion, 'descripcion', 3, 1900)
+        const descripcion = tipo ? `[${tipo}] ${descRaw}` : descRaw
+        const finalDesc = descripcion.length < 5 ? `${descripcion} (reportado)` : descripcion
+
+        const rows = await sb<unknown[]>('incidencias', {
+          method: 'POST',
+          body: {
+            empresa_id: empresaId,
+            responsable_id: user.id,
+            descripcion: finalDesc,
+            estado: requireEnum(b.estado ?? 'abierta', 'estado', ['abierta', 'resuelta']),
+          },
+        })
+        send(req, res, 201, rows[0] ?? null)
+        return
+      }
+      if (req.method === 'PATCH' && id) {
+        const b = await readJson(req)
+        const patch: Record<string, unknown> = {}
+        if (b.estado !== undefined) patch.estado = requireEnum(b.estado, 'estado', ['abierta', 'resuelta'])
+        if (b.descripcion !== undefined) patch.descripcion = requireString(b.descripcion, 'descripcion', 5, 2000)
+        const rows = await sb<unknown[]>(`incidencias?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        send(req, res, 200, rows[0] ?? null)
+        return
+      }
+      if (req.method === 'DELETE' && id) {
+        await sb(`incidencias?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        send(req, res, 200, { ok: true })
+        return
+      }
     }
 
     send(req, res, 404, { error: 'Ruta no encontrada' })

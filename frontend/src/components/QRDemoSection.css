@@ -22,11 +22,11 @@
   align-items: flex-start;
   gap: 18px;
   padding: 24px 0;
-  border-top: 1px solid #D6E4DC;
+  border-top: 1px solid #D6C4A3;
 }
 
 .px-qr__point:last-child {
-  border-bottom: 1px solid #D6E4DC;
+  border-bottom: 1px solid #D6C4A3;
 }
 
 .px-qr__point-icon {
@@ -59,5 +59,201 @@
 @media (max-width: 992px) {
   .px-qr__layout {
     grid-template-columns: 1fr;
+  }
+}
+/* ═══ Escritorio con recorrido: la cámara se acerca al QR del balón ═══ */
+.px-qr--scrolly {
+  padding: 0;
+}
+
+.px-qr__track {
+  position: relative;
+  height: 300vh;
+}
+
+.px-qr__sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+}
+
+.px-qr__stage {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.95fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 96px);
+  width: 100%;
+}
+
+.px-qr__viewfinder {
+  --slot-h: min(66vh, 560px);
+  background: var(--cream-50);
+  border: 1px solid var(--cream-300);
+}
+.px-qr__viewfinder {
+  transition: background-color 400ms ease, border-color 400ms ease;
+}
+/* Cerca del QR el visor se vuelve verde abeto para fundirse con la chapa */
+.px-qr__viewfinder.is-close {
+  background: var(--fir-900);
+  border-color: var(--fir-900);
+}
+/* El visor ya dibuja sus propias esquinas */
+.px-qr__viewfinder .journey-slot__corner {
+  display: none;
+}
+
+.px-qr--scrolly .px-qr__points {
+  margin-top: 28px;
+}
+.px-qr--scrolly .px-qr__point {
+  padding: 18px 0 18px 18px;
+  border-left: 3px solid transparent;
+  opacity: 0.38;
+  transition: opacity 300ms ease, border-color 300ms ease;
+}
+.px-qr--scrolly .px-qr__point.is-done {
+  opacity: 0.7;
+}
+.px-qr--scrolly .px-qr__point.is-active {
+  opacity: 1;
+  border-left-color: var(--accent);
+}
+.px-qr--scrolly .px-qr__point-desc {
+  font-size: 0.9rem;
+}
+
+/* Visor de cámara: capa fija encima del balón 3D, alineada al puerto */
+.qr-hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 41;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  font-family: var(--font-mono);
+  color: var(--fir-800);
+}
+.qr-hud.is-on {
+  opacity: 1;
+}
+.qr-hud.is-close {
+  color: var(--cream-50);
+}
+.qr-hud.is-close .qr-hud__corner {
+  border-color: var(--cream-50);
+}
+.qr-hud.is-close .qr-hud__reticle {
+  border-color: rgba(239, 229, 210, 0.7);
+}
+.qr-hud__corner,
+.qr-hud__reticle {
+  transition: border-color 300ms ease;
+}
+
+.qr-hud__corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 0 solid var(--fir-700);
+}
+.qr-hud__corner--tl { top: 14px; left: 14px; border-top-width: 3px; border-left-width: 3px; }
+.qr-hud__corner--tr { top: 14px; right: 14px; border-top-width: 3px; border-right-width: 3px; }
+.qr-hud__corner--bl { bottom: 14px; left: 14px; border-bottom-width: 3px; border-left-width: 3px; }
+.qr-hud__corner--br { bottom: 14px; right: 14px; border-bottom-width: 3px; border-right-width: 3px; }
+
+.qr-hud__rec,
+.qr-hud__zoom {
+  position: absolute;
+  top: 26px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.qr-hud__rec {
+  left: 60px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qr-hud__rec-dot {
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  animation: qrRec 1.1s steps(2, jump-none) infinite;
+}
+@keyframes qrRec {
+  50% { opacity: 0; }
+}
+.qr-hud__zoom {
+  right: 60px;
+}
+.qr-hud__zoom b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Retícula de enfoque: se cierra sobre el QR conforme la cámara se acerca */
+.qr-hud__reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(26% + var(--zoom, 0) * 30%);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px dashed rgba(31, 74, 58, 0.55);
+  overflow: hidden;
+  opacity: calc(0.35 + var(--zoom, 0) * 0.65);
+}
+.qr-hud--ok .qr-hud__reticle {
+  border: 3px solid var(--accent);
+}
+
+.qr-hud__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+  animation: qrScan 1.4s cubic-bezier(0.77, 0, 0.175, 1) infinite alternate;
+}
+.qr-hud--aim .qr-hud__scan,
+.qr-hud--ok .qr-hud__scan {
+  display: none;
+}
+@keyframes qrScan {
+  to { top: calc(100% - 2px); }
+}
+
+.qr-hud__status {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--fir-800);
+  color: var(--cream-50);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color 250ms ease;
+}
+.qr-hud--ok .qr-hud__status {
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-hud__rec-dot,
+  .qr-hud__scan {
+    animation: none;
   }
 }

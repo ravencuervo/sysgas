@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { toast } from '../lib/toast'
+import { useNewItems, useSilentRefresh } from '../hooks/usePanelLive'
+import PanelSkeleton from '../components/PanelSkeleton.jsx'
+import CountUp from '../components/CountUp.jsx'
+import NotificationCenter from '../components/NotificationCenter.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../lib/api.js'
 import { db } from '../lib/supabase.js'
@@ -53,25 +58,21 @@ export default function AdminPanel() {
 
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [notifOpen, setNotifOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [toast, setToast] = useState(null)
   const [modal, setModal] = useState(null)
   const [reviewId, setReviewId] = useState(null)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('')
 
   function notify(text) {
-    const id = `N-${Date.now()}`
-    setToast({ id, texto: text })
-    window.setTimeout(() => {
-      setToast((curr) => (curr?.id === id ? null : curr))
-    }, 3600)
+    toast.auto(text)
   }
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    setLoadError('')
+  const loadData = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true)
+      setLoadError('')
+    }
     try {
       const data = await apiFetch('/api/admin/resumen')
       const locs = (data.locales || []).map(mapLocation)
@@ -82,9 +83,9 @@ export default function AdminPanel() {
       setDrivers((data.vehiculos || []).map((v) => mapDriver(v, locs)))
       setNotifications((data.notificaciones || []).map(mapNotification))
     } catch (err) {
-      setLoadError(err.message)
+      if (!silent) setLoadError(err.message)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
@@ -92,7 +93,17 @@ export default function AdminPanel() {
     void loadData()
   }, [loadData])
 
-  const unreadCount = notifications.filter((n) => !n.leida).length
+  useSilentRefresh(() => loadData({ silent: true }))
+
+  useNewItems(orders, (fresh) => {
+    const first = fresh[0]
+    toast.info(fresh.length > 1 ? `${fresh.length} pedidos nuevos` : `Nuevo pedido · ${first.cliente || 'Cliente'}`, {
+      description: fresh.length > 1 ? 'Revisa la bandeja de pedidos.' : `${first.cantidad} × ${first.capacidad} · ${first.direccion || first.ciudad}`,
+      duration: 8000,
+      action: { label: 'Ver pedidos', onClick: () => setTab('pedidos') },
+    })
+  })
+
 
   const visibleAffiliations = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -175,7 +186,7 @@ export default function AdminPanel() {
         notify(editId ? `Unidad actualizada: ${raw.placa}` : `Unidad registrada: ${raw.placa}`)
       }
       setModal(null)
-      await loadData()
+      await loadData({ silent: true })
     } catch (err) {
       notify(`Error: ${err.message}`)
     }
@@ -193,7 +204,7 @@ export default function AdminPanel() {
       }
       await apiFetch(endpoints[type], { method: 'DELETE' })
       notify(`Registro eliminado: ${label}`)
-      await loadData()
+      await loadData({ silent: true })
     } catch (err) {
       notify(`Error al eliminar: ${err.message}`)
     }
@@ -214,7 +225,7 @@ export default function AdminPanel() {
       })
       setReviewId(null)
       notify(`Afiliación actualizada: ${row.empresa}`)
-      await loadData()
+      await loadData({ silent: true })
     } catch (err) {
       notify(`Error: ${err.message}`)
     }
@@ -240,7 +251,7 @@ export default function AdminPanel() {
           <div className="adm__sidebar-head">
             <Link to="/" className="adm__brand">
               <img
-                src="/images/logos/sysgas_logo_monochrome_white.png"
+                src="/images/brand/sysgas-mark-light-128.webp"
                 alt="SYSGAS"
                 className="adm__brand-img"
               />
@@ -322,7 +333,7 @@ export default function AdminPanel() {
             <div className="adm__crumb">
               <span>SYSGAS</span>
               <i className="bi bi-chevron-right" />
-              <strong>{NAV_ITEMS.find((n) => n.id === tab)?.label}</strong>
+              <strong key={tab}>{NAV_ITEMS.find((n) => n.id === tab)?.label}</strong>
             </div>
           </div>
 
@@ -330,50 +341,27 @@ export default function AdminPanel() {
             <button type="button" className="adm__icon-btn" onClick={loadData} aria-label="Actualizar datos" title="Actualizar desde Supabase">
               <i className="bi bi-arrow-clockwise" />
             </button>
-            <div className="adm__notif-wrap">
-              <button
-                type="button"
-                className="adm__notif-btn"
-                onClick={() => setNotifOpen((o) => !o)}
-                aria-label="Notificaciones del sistema"
-              >
-                <i className="bi bi-bell" />
-                {unreadCount > 0 && <span className="adm__notif-badge">{unreadCount}</span>}
-              </button>
-
-              {notifOpen && (
-                <div className="adm__notif-drawer" role="region" aria-label="Ventana de notificaciones">
-                  <div className="adm__notif-head">
-                    <strong>Notificaciones BD</strong>
-                    <button type="button" onClick={() => setNotifOpen(false)}>Cerrar</button>
-                  </div>
-                  <ul>
-                    {notifications.length === 0 ? (
-                      <li><p>Sin notificaciones recientes en la base de datos.</p></li>
-                    ) : (
-                      notifications.map((n) => (
-                        <li key={n.id}>
-                          <p>{n.texto}</p>
-                          <small>{n.tiempo}</small>
-                        </li>
-                      ))
-                    )}
-                  </ul>
-                </div>
-              )}
-            </div>
+            <NotificationCenter
+              notifications={notifications}
+              title="Notificaciones del sistema"
+              ariaLabel="Notificaciones del sistema"
+              onSelectNotification={(n) => {
+                if (/pedido|orden|despacho/i.test(n.texto)) setTab('pedidos')
+                else if (/afiliaci/i.test(n.texto)) setTab('afiliaciones')
+              }}
+            />
           </div>
         </header>
 
         <div className="adm__content" key={tab}>
           {loadError && (
-            <div className="adm__notice" role="alert" style={{ backgroundColor: '#FEE2E2', borderLeftColor: '#DC2626', color: '#991B1B' }}>
+            <div className="adm__notice" role="alert" style={{ backgroundColor: '#FDE1DA', borderLeftColor: '#B42318', color: '#8A1C12' }}>
               <i className="bi bi-exclamation-triangle-fill" />
               <span>No se pudo conectar con el backend ({loadError}). Inicia `backend` con `npm run dev`.</span>
             </div>
           )}
 
-          {loading && !loadError && <p role="status">Cargando datos desde Supabase…</p>}
+          {loading && !loadError && <PanelSkeleton />}
 
           {tab === 'dashboard' && (
             <section className="adm__view" aria-labelledby="adm-dash-title">
@@ -387,19 +375,19 @@ export default function AdminPanel() {
               <div className="adm__metrics">
                 <div className="adm__metric">
                   <span>Locales y distribuidoras</span>
-                  <strong>{locations.length}</strong>
+                  <strong><CountUp value={locations.length} /></strong>
                 </div>
                 <div className="adm__metric">
                   <span>Balones en lotes</span>
-                  <strong>{cylinders.reduce((acc, c) => acc + Number(c.cantidad || 0), 0)}</strong>
+                  <strong><CountUp value={cylinders.reduce((acc, c) => acc + Number(c.cantidad || 0), 0)} /></strong>
                 </div>
                 <div className="adm__metric">
                   <span>Pedidos en BD</span>
-                  <strong>{orders.length}</strong>
+                  <strong><CountUp value={orders.length} /></strong>
                 </div>
                 <div className="adm__metric">
                   <span>Facturación en pedidos</span>
-                  <strong>S/ {totalSales.toFixed(2)}</strong>
+                  <strong><CountUp value={totalSales} format={(n) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} /></strong>
                 </div>
               </div>
 
@@ -809,13 +797,6 @@ export default function AdminPanel() {
         locations={locations}
         drivers={drivers}
       />
-
-      {toast && (
-        <div className="adm-toast" role="status" aria-live="polite">
-          <i className="bi bi-check-circle-fill" />
-          <span>{toast.texto}</span>
-        </div>
-      )}
     </div>
   )
 }

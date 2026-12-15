@@ -3,6 +3,8 @@ import { Link, Routes, Route, useLocation } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Preloader from './components/Preloader.jsx'
 import ScrollProgressBar from './components/ScrollProgressBar.jsx'
+import Toaster from './components/Toaster.jsx'
+import PageCurtain from './components/PageCurtain.jsx'
 const Landing = lazy(() => import('./pages/Landing.jsx'))
 const Register = lazy(() => import('./pages/Register.jsx'))
 const CompanyPanel = lazy(() => import('./pages/CompanyPanel.jsx'))
@@ -11,6 +13,18 @@ const DriverPanel = lazy(() => import('./pages/DriverPanel.jsx'))
 const Recovery = lazy(() => import('./pages/Recovery.jsx'))
 const BalloonHistory = lazy(() => import('./pages/BalloonHistory.jsx'))
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
+/** Se monta cuando la primera página ya cargó: retira el preloader de index.html. */
+function BootDone() {
+  useEffect(() => {
+    const boot = document.getElementById('sys-boot')
+    if (!boot) return
+    boot.classList.add('sp--leave')
+    const t = window.setTimeout(() => boot.remove(), 800)
+    return () => window.clearTimeout(t)
+  }, [])
+  return null
+}
+
 export default function App() {
   const location = useLocation()
 
@@ -26,8 +40,10 @@ export default function App() {
   }, [location.pathname, location.hash])
 
   return (
+    <>
     <Suspense fallback={<Preloader label="Cargando SYSGAS…" />}>
       <ScrollProgressBar />
+      <BootDone />
       <div key={location.pathname} className="route-transition">
         <Routes location={location}>
           <Route path="/" element={<Landing />} />
@@ -63,5 +79,8 @@ export default function App() {
         </Routes>
       </div>
     </Suspense>
+    <Toaster />
+    <PageCurtain />
+    </>
   )
 }

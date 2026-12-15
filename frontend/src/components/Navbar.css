@@ -4,15 +4,14 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  background-color: #0d7d59;
+  background-color: #1F4A3A;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   transition: all var(--trans-smooth);
 }
 
 .sys-nav--scrolled {
   background-color: #0b694b;
-  border-bottom: 2px solid #00FFD1;
-  box-shadow: 0 4px 20px rgba(0, 50, 35, 0.25);
+  border-bottom: 2px solid #EE4129;
 }
 
 .sys-nav__container {
@@ -60,7 +59,7 @@
   font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 700;
-  color: #A3F5DC;
+  color: #F7907E;
   letter-spacing: 0.12em;
   margin-top: 2px;
 }
@@ -100,8 +99,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #FFFFFF;
-  color: #0d7d59;
+  background-color: var(--bg-white);
+  color: #1F4A3A;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 800;
@@ -109,14 +108,12 @@
   padding: 10px 22px;
   border-radius: var(--radius-pill);
   text-decoration: none;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   transition: all var(--trans-fast);
 }
 .sys-nav__pill-btn:hover {
   background-color: #E6FBF5;
-  color: #004D36;
+  color: #183B2E;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
 }
 
 /* Mobile Toggle */
@@ -142,9 +139,8 @@
     top: 76px;
     left: 0;
     right: 0;
-    background-color: #0d7d59;
-    border-bottom: 2px solid #00FFD1;
-    box-shadow: 0 10px 30px rgba(0, 50, 35, 0.25);
+    background-color: #1F4A3A;
+    border-bottom: 2px solid #EE4129;
     padding: 24px;
   }
   .sys-nav__menu--open {

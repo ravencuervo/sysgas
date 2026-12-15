@@ -1,0 +1,121 @@
+/* ═══ Recorrido del balón 3D a lo largo de la landing ═══ */
+html.has-journey {
+  scroll-behavior: auto;
+}
+
+.journey {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  animation: journeyIn 1s var(--ease-out) 0.3s both;
+}
+
+@keyframes journeyIn {
+  from { opacity: 0; }
+}
+
+/* Puerto de aterrizaje: marco técnico con esquinas de mira (sin redondeos) */
+.journey-slot {
+  position: relative;
+  width: 100%;
+  height: var(--slot-h, 300px);
+}
+
+.journey-slot__corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(31, 74, 58, 0.45);
+  border-style: solid;
+  border-width: 0;
+  transition: border-color 300ms ease, transform 400ms var(--ease-out);
+}
+.journey-slot__corner--tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+.journey-slot__corner--tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+.journey-slot__corner--bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+.journey-slot__corner--br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+
+.journey-slot__label {
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color 300ms ease;
+}
+
+/* Al aterrizar: las esquinas se cierran y se encienden en tomate */
+.journey-slot[data-landed] .journey-slot__corner {
+  border-color: var(--accent);
+}
+.journey-slot[data-landed] .journey-slot__corner--tl { transform: translate(8px, 8px); }
+.journey-slot[data-landed] .journey-slot__corner--tr { transform: translate(-8px, 8px); }
+.journey-slot[data-landed] .journey-slot__corner--bl { transform: translate(8px, -8px); }
+.journey-slot[data-landed] .journey-slot__corner--br { transform: translate(-8px, -8px); }
+.journey-slot[data-landed] .journey-slot__label { color: var(--accent); }
+
+/* Hero: el puerto no lleva marco */
+.journey-slot--hero .journey-slot__corner {
+  display: none;
+}
+.journey-slot--hero {
+  height: 100%;
+}
+
+/* Sin recorrido (móvil / reducir movimiento): los puertos de secciones no ocupan espacio */
+html:not(.has-journey) .journey-slot:not(.journey-slot--hero) {
+  display: none;
+}
+
+/* Encabezado de sección + puerto lateral del balón */
+.journey-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  align-items: center;
+  gap: 56px;
+}
+.journey-slot--side {
+  --slot-h: 240px;
+}
+/* Puerto a la izquierda (zigzag) */
+.journey-intro:has(.journey-slot--first) {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.journey-slot--first {
+  order: -1;
+}
+/* Bloque crema sólido para secciones de fondo verde abeto */
+.journey-slot--block {
+  background: var(--cream-100);
+}
+.journey-slot--block .journey-slot__label {
+  color: var(--cream-200);
+}
+html:not(.has-journey) .journey-intro,
+html:not(.has-journey) .journey-intro:has(.journey-slot--first) {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 960px) {
+  .journey-intro,
+  .journey-intro:has(.journey-slot--first) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.journey-intro {
+  padding-bottom: 40px;
+}
+html:not(.has-journey) .journey-intro {
+  padding-bottom: 0;
+}
+

@@ -3,57 +3,78 @@
    Paleta Jade Pura · Sin Gradientes · Sin Difuminados · Bloques Sólidos
    ══════════════════════════════════════════════════════════════════ */
 :root {
-  /* ─── Paleta Verde Jade Pura (Teoría del Color 60-30-10) ─── */
-  --jade-primary:   #00A878;   /* Jade principal vibrante */
-  --jade-dark:      #007A57;   /* Jade profundo de contraste y hover */
-  --jade-deepest:   #004D36;   /* Jade bosque de alta densidad */
-  --jade-light:     #25A27A;   /* Jade medio para acentos y bordes */
-  --jade-mint:      #E4F5EE;   /* Fondo jade suave para badges y tags */
-  --jade-neon:      #00A878;   /* Indicador de emisión pura */
+  /* ─── Paleta SYSGAS 60 · 30 · 10 ───
+     60% Crema clásica (fondos y superficies)
+     30% Verde abeto (marca, texto fuerte, bloques de contraste)
+     10% Rojo tomate (acciones principales y acentos) */
+  --cream-50:   #F7F0E3;
+  --cream-100:  #EFE5D2;
+  --cream-200:  #E6D8BE;
+  --cream-300:  #D6C4A3;
 
-  /* ─── Neutros Puros en Modo Claro / Blanco ─── */
-  --bg-white:       #FFFFFF;   /* Fondo blanco puro */
-  --bg-primary:     #EEF2F0;   /* Fondo blanco humo visible */
-  --bg-smoke:       #EEF2F0;   /* Blanco humo para alternar secciones */
-  --bg-jade:        #0d7d59;   /* Fondo verde jade consistente con el Hero */
-  --bg-card:        #FFFFFF;   /* Superficie de cards */
-  --bg-card-hover:  #F0F7F3;   /* Hover en cards */
-  --bg-surface:     #E8F2EC;   /* Superficie de tabs, inputs y cajas */
-  --bg-contrast:    #004D36;   /* Bloque de contraste jade profundo */
+  --fir-900:    #112A21;
+  --fir-800:    #183B2E;
+  --fir-700:    #1F4A3A;
+  --fir-600:    #2D5E4B;
+  --fir-500:    #4A7A66;
+  --fir-100:    #DCE5DC;
 
-  /* ─── Bordes Sólidos Puros (Sin Difuminar) ─── */
-  --border-muted:   1px solid #D6E4DC;
-  --border-subtle:  1px solid #E2EDE7;
-  --border-jade:    1px solid #00A878;
-  --border-jade-2:  2px solid #00A878;
-  --border-light:   1px solid #25A27A;
+  --tomato-600: #D2361F;
+  --tomato-500: #EE4129;
+  --tomato-300: #F7907E;
+  --tomato-100: #FDE1DA;
 
-  /* ─── Tipografía y Jerarquía en Fondo Blanco ─── */
+  /* Alias heredados: los componentes existentes usan estos nombres */
+  --jade-primary:   var(--fir-700);
+  --jade-dark:      var(--fir-800);
+  --jade-deepest:   var(--fir-900);
+  --jade-light:     var(--fir-500);
+  --jade-mint:      var(--fir-100);
+  --jade-neon:      var(--tomato-500);
+
+  --accent:         var(--tomato-500);
+  --accent-dark:    var(--tomato-600);
+  --accent-soft:    var(--tomato-100);
+  --accent-on-dark: var(--tomato-300);
+
+  --bg-white:       var(--cream-50);
+  --bg-primary:     var(--cream-100);
+  --bg-smoke:       var(--cream-200);
+  --bg-jade:        var(--fir-700);
+  --bg-card:        var(--cream-50);
+  --bg-card-hover:  #FAF4EA;
+  --bg-surface:     var(--cream-200);
+  --bg-contrast:    var(--fir-900);
+
+  --border-muted:   1px solid var(--cream-300);
+  --border-subtle:  1px solid var(--cream-200);
+  --border-jade:    1px solid var(--fir-700);
+  --border-jade-2:  2px solid var(--fir-700);
+  --border-light:   1px solid var(--fir-500);
+
   --font-main: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --text-title:     #0A1B14;   /* Negro jade ultra profundo para títulos */
-  --text-body:      #2D4238;   /* Texto principal de alta legibilidad */
-  --text-muted:     #5D786D;   /* Texto secundario y etiquetas */
-  --text-white:     #FFFFFF;   /* Texto para fondos jade y botones */
+  --text-title:     #152A22;
+  --text-body:      #3A463D;
+  --text-muted:     #6B6F60;
+  --text-white:     #F7F0E3;
 
-  /* ─── Acentos Funcionales ─── */
-  --color-amber:    #D97706;   /* Válvula / Alerta (Ámbar sólido) */
-  --color-danger:   #DC2626;   /* Peligro / Rechazo ISO */
+  --color-amber:    #B7791F;
+  --color-danger:   #B42318;
 
-  /* ─── Medidas y Layout Responsivo (Espaciado Amplio Estilo Apple) ─── */
   --section-py:     clamp(84px, 11vh, 140px);
   --container-max:  1280px;
-  --radius-sm:      4px;
-  --radius-md:      8px;
-  --radius-lg:      12px;
+  --radius-sm:      6px;
+  --radius-md:      10px;
+  --radius-lg:      16px;
   --radius-pill:    999px;
 
-  /* ─── Transiciones ─── */
-  --trans-fast:     0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  --trans-smooth:   0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out:       cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out:    cubic-bezier(0.77, 0, 0.175, 1);
+  --trans-fast:     0.18s cubic-bezier(0.23, 1, 0.32, 1);
+  --trans-smooth:   0.32s cubic-bezier(0.23, 1, 0.32, 1);
 }
-
 /* ─── Reset Estricto ─── */
 *, *::before, *::after {
   box-sizing: border-box;

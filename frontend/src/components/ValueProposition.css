@@ -22,11 +22,11 @@
   align-items: flex-start;
   gap: 18px;
   padding: 24px 0;
-  border-top: 1px solid #D6E4DC;
+  border-top: 1px solid #D6C4A3;
 }
 
 .px-value__row:last-child {
-  border-bottom: 1px solid #D6E4DC;
+  border-bottom: 1px solid #D6C4A3;
 }
 
 .px-value__icon {
@@ -80,3 +80,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Puerto del balón viajero */
+.px-value__slot {
+  --slot-h: 280px;
+  max-width: 280px;
+  margin-top: 40px;
+}
+

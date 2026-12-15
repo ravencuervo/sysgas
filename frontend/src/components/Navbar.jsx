@@ -32,7 +32,7 @@ export default function Navbar() {
         {/* Brand / Logo SYSGAS Monocromático Blanco del Logo Original */}
         <Link to="/" className="sys-nav__brand">
           <img
-            src="/images/logos/sysgas_logo_monochrome_white.png"
+            src="/images/brand/sysgas-mark-light-128.webp"
             alt="SYSGAS Logo"
             className="sys-nav__logo-white"
           />

@@ -1,0 +1,97 @@
+/* ═══ Cortina de transición entre páginas (bloques sólidos, sin sombras) ═══ */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: grid;
+  place-items: center;
+  background: var(--fir-700);
+  color: var(--cream-100);
+  transform: translateY(100%);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Franja tomate que asoma en el borde de ataque de la cortina */
+.curtain::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 10px;
+  background: var(--accent);
+}
+
+.curtain--cover,
+.curtain--reveal {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.curtain--cover {
+  animation: curtainCover 0.34s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+}
+
+.curtain--reveal {
+  animation: curtainReveal 0.46s cubic-bezier(0.77, 0, 0.175, 1) 0.05s both;
+}
+
+@keyframes curtainCover {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes curtainReveal {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-110%); }
+}
+
+.curtain__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: 'Montserrat', var(--font-main);
+  font-weight: 900;
+  font-size: 1.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.curtain--cover .curtain__brand {
+  animation: curtainBrandIn 0.28s var(--ease-out) 0.08s both;
+}
+.curtain--reveal .curtain__brand {
+  animation: curtainBrandOut 0.22s var(--ease-out) both;
+}
+
+@keyframes curtainBrandIn {
+  from { opacity: 0; transform: translateY(24px); }
+}
+@keyframes curtainBrandOut {
+  to { opacity: 0; transform: translateY(-24px); }
+}
+
+.curtain__line {
+  position: absolute;
+  left: 50%;
+  bottom: 38%;
+  width: 160px;
+  height: 3px;
+  margin-left: -80px;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.curtain--cover .curtain__line {
+  animation: curtainLine 0.32s var(--ease-out) 0.12s forwards;
+}
+@keyframes curtainLine {
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    display: none;
+  }
+}

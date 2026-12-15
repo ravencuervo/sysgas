@@ -36,7 +36,7 @@ export default function Phone3DModel() {
     keyLight.position.set(4, 5, 6)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0x00D294, 1.4)
+    const fillLight = new THREE.DirectionalLight(0xEE4129, 1.4)
     fillLight.position.set(-5, -2, 4)
     scene.add(fillLight)
 
@@ -57,11 +57,11 @@ export default function Phone3DModel() {
     screenTexture.minFilter = THREE.LinearMipmapLinearFilter
 
     const screenSources = [
-      '/images/app/screen-1-login.jpg',
-      '/images/app/screen-2-home.jpg',
-      '/images/app/screen-3-tracking.jpg',
-      '/images/app/screen-4-scanner.jpg',
-      '/images/app/screen-5-profile.jpg',
+      '/images/app/screen-1-login.webp',
+      '/images/app/screen-2-home.webp',
+      '/images/app/screen-3-tracking.webp',
+      '/images/app/screen-4-scanner.webp',
+      '/images/app/screen-5-profile.webp',
     ]
     const screenImages = screenSources.map((src) => {
       const img = new Image()
@@ -95,7 +95,7 @@ export default function Phone3DModel() {
 
     const drawAppScreen = (elapsed) => {
       ctx.clearRect(0, 0, screenWidth, screenHeight)
-      ctx.fillStyle = '#062118'
+      ctx.fillStyle = '#112A21'
       ctx.fillRect(0, 0, screenWidth, screenHeight)
 
       const safeElapsed = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : 0
@@ -125,7 +125,7 @@ export default function Phone3DModel() {
       const dotGap = 18
       const startX = screenWidth / 2 - ((total - 1) * dotGap) / 2
       for (let i = 0; i < total; i++) {
-        ctx.fillStyle = i === activeDot ? '#00A878' : 'rgba(255, 255, 255, 0.45)'
+        ctx.fillStyle = i === activeDot ? '#1F4A3A' : 'rgba(255, 255, 255, 0.45)'
         ctx.beginPath()
         ctx.arc(startX + i * dotGap, screenHeight - 26, i === activeDot ? 5 : 3.5, 0, Math.PI * 2)
         ctx.fill()

@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import AffiliationModal from '../components/AffiliationModal.jsx'
 import HeroWaveGrid from '../components/HeroWaveGrid.jsx'
 import MorphIcon from '../components/MorphIcon.jsx'
-import Preloader from '../components/Preloader.jsx'
+import { toast } from '../lib/toast'
 import './LoginPage.css'
 
 const ROLE_ROUTES = {
@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [msgType, setMsgType] = useState('error')
   const [activeSession, setActiveSession] = useState(null)
   const [affiliationOpen, setAffiliationOpen] = useState(false)
+  const [shaking, setShaking] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -72,13 +73,15 @@ export default function LoginPage() {
       if (!perfil || !perfil.activo) {
         throw new Error('Tu cuenta no está activa.')
       }
-      if (perfil.rol === 'super_admin') navigate('/admin')
-      else if (perfil.rol === 'empresa_admin') navigate('/panel')
-      else if (perfil.rol === 'chofer_repartidor' || perfil.rol === 'planta_operador') navigate('/gasero')
-      else navigate('/')
+      const target = ROLE_ROUTES[perfil.rol]
+      toast.success('Sesión iniciada', {
+        description: target ? `Entrando a tu ${target.label}` : undefined,
+      })
+      navigate(target?.path || '/', { viewTransition: true })
     } catch (err) {
       setMsgType('error')
       setMsg(friendlyError(err))
+      setShaking(true)
     } finally {
       setLoading(false)
     }
@@ -95,8 +98,10 @@ export default function LoginPage() {
         redirectTo: `${window.location.origin}/recuperar`,
       })
       if (error) throw error
-      setMsgType('success')
-      setMsg('Revisa tu correo para continuar con el restablecimiento.')
+      setMsg('')
+      toast.success('Correo de recuperación enviado', {
+        description: 'Revisa tu bandeja de entrada para restablecer tu contraseña.',
+      })
     } catch (err) {
       setMsgType('error')
       setMsg(friendlyError(err))
@@ -111,21 +116,19 @@ export default function LoginPage() {
 
   return (
     <div className="login-split">
-      {loading && <Preloader overlay label="Ingresando al sistema SYSGAS…" />}
-
       <aside className="login-split__brand">
-        <HeroWaveGrid variant="hero" />
+        <HeroWaveGrid variant="dark" />
 
         <Link to="/" className="login-split__logo">
           <img
-            src="/images/logos/sysgas_logo_monochrome_white.png"
+            src="/images/brand/sysgas-mark-light-128.webp"
             alt="SYSGAS"
             className="login-split__logo-img"
           />
           <span>SYSGAS</span>
         </Link>
 
-        <div className="login-split__hero">
+        <div className="login-split__hero sys-stagger">
           <h2 className="login-split__headline">Un solo acceso para toda la operación.</h2>
           <p className="login-split__copy">
             Distribuidoras afiliadas y repartidores ingresan desde aquí a su panel operativo.
@@ -146,14 +149,14 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <Link to="/" className="login-split__back">
+        <Link to="/" viewTransition className="login-split__back">
           <i className="bi bi-arrow-left" />
           <span>Volver a la página principal</span>
         </Link>
       </aside>
 
       <main className="login-split__main">
-        <div className="login-form-wrap">
+        <div className="login-form-wrap sys-stagger">
           {activeSession && (
             <div className="login-session-card">
               <div className="login-session-card__info">
@@ -164,7 +167,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 className="login-session-card__btn"
-                onClick={() => navigate(activeSession.path)}
+                onClick={() => navigate(activeSession.path, { viewTransition: true })}
               >
                 <span>Continuar</span>
                 <i className="bi bi-arrow-right" />
@@ -179,7 +182,14 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="login-form-wrap__form">
+          <form
+            onSubmit={handleSubmit}
+            className={`login-form-wrap__form${shaking ? ' login-form-wrap__form--shake' : ''}`}
+            onAnimationEnd={(e) => {
+              if (e.animationName === 'loginShake') setShaking(false)
+            }}
+            aria-busy={loading}
+          >
             <div className="login-card__field">
               <label className="login-card__label" htmlFor="login-email">
                 Correo electrónico
@@ -253,7 +263,10 @@ export default function LoginPage() {
 
             <button type="submit" className="login-card__submit-btn" disabled={loading}>
               {loading ? (
-                <span>Validando credenciales…</span>
+                <>
+                  <span className="login-card__spinner" aria-hidden="true" />
+                  <span>Validando credenciales…</span>
+                </>
               ) : (
                 <>
                   <span>Ingresar al sistema</span>

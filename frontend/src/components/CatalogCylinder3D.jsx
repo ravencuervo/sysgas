@@ -63,7 +63,7 @@ export default function CatalogCylinder3D({ capacity = '10 kg' }) {
     el.appendChild(renderer.domElement)
 
     // ─── 3. Materiales Oficiales SYSGAS ───
-    const UNIFORM_BLUE_HEX = 0x0066A2 // Azul gas oficial
+    const UNIFORM_BLUE_HEX = 0x1F4A3A // Azul gas oficial
     const uniformBlueMaterial = new THREE.MeshStandardMaterial({
       color: UNIFORM_BLUE_HEX,
       roughness: 0.32,
@@ -84,12 +84,12 @@ export default function CatalogCylinder3D({ capacity = '10 kg' }) {
     })
 
     const darkHoleMaterial = new THREE.MeshBasicMaterial({
-      color: 0x001B2E,
+      color: 0x112A21,
     })
 
     // Decal de Texto SYSGAS
     const decalTextureLoader = new THREE.TextureLoader()
-    const decalTexture = decalTextureLoader.load('/images/logos/sysgas_decal_text.png')
+    const decalTexture = decalTextureLoader.load('/images/logos/sysgas_decal_text.webp')
     decalTexture.colorSpace = THREE.SRGBColorSpace
 
     const decalMaterial = new THREE.MeshBasicMaterial({
@@ -485,11 +485,11 @@ export default function CatalogCylinder3D({ capacity = '10 kg' }) {
     keyLight.position.set(4, 7, 5)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0x70C5F5, 0.6)
+    const fillLight = new THREE.DirectionalLight(0xF7907E, 0.6)
     fillLight.position.set(-4, 3, 4)
     scene.add(fillLight)
 
-    const rimLight = new THREE.DirectionalLight(0x00FFD1, 0.35)
+    const rimLight = new THREE.DirectionalLight(0xEE4129, 0.35)
     rimLight.position.set(0, -3, -4)
     scene.add(rimLight)
 

@@ -84,7 +84,7 @@
 
 .login-split__point-icon,
 .login-split__points i {
-  color: #A3F5DC;
+  color: #F7907E;
   font-size: 1.1rem;
   flex-shrink: 0;
 }
@@ -102,7 +102,7 @@
 }
 
 .login-split__back:hover {
-  color: #A3F5DC;
+  color: #F7907E;
   transform: translateX(-2px);
 }
 
@@ -140,7 +140,7 @@
 .login-form-wrap__links {
   margin-top: 28px;
   padding-top: 20px;
-  border-top: 1px solid #E2EDE7;
+  border-top: 1px solid #E6D8BE;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -248,9 +248,9 @@
 }
 
 .login-card__alert--error {
-  background-color: #FEF2F2 !important;
-  color: #991B1B !important;
-  border: 1px solid #FECACA !important;
+  background-color: #FBEDE6 !important;
+  color: #8A1C12 !important;
+  border: 1px solid #F2C2B3 !important;
 }
 
 /* ─── Layout compartido para /registro y /recuperar ─── */
@@ -272,7 +272,7 @@
 .login-card {
   width: 100%;
   background-color: var(--bg-white);
-  border: 1px solid #D6E4DC;
+  border: 1px solid #D6C4A3;
   border-radius: var(--radius-lg);
   padding: clamp(28px, 5vw, 44px);
 }
@@ -347,7 +347,7 @@
   font-family: inherit;
   color: var(--text-title);
   background-color: var(--bg-smoke);
-  border: 1px solid #D6E4DC;
+  border: 1px solid #D6C4A3;
   border-radius: var(--radius-md);
   transition: border-color var(--trans-fast), background-color var(--trans-fast);
   outline: none;
@@ -429,5 +429,95 @@
   .login-split__brand {
     padding: 28px 20px;
     gap: 24px;
+  }
+}
+
+/* ─── Micro-interacciones (motion) ─── */
+.login-card__input-wrap:focus-within .login-card__input-icon {
+  color: var(--jade-primary);
+}
+
+.login-card__input-icon {
+  transition: color 150ms ease;
+}
+
+.login-card__input:focus-visible {
+}
+
+.login-card__input {
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+/* Al fallar el ingreso, los campos tiemblan una vez */
+.login-form-wrap__form--shake > .login-card__field {
+  animation: loginShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.login-form-wrap__form--shake .login-card__input {
+  border-color: var(--color-danger);
+}
+
+@keyframes loginShake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.login-card__alert {
+  animation: loginAlertIn 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes loginAlertIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.login-card__submit-btn,
+.login-session-card__btn {
+  transition: background-color 150ms ease, transform 160ms ease-out;
+}
+
+.login-card__submit-btn:active:not(:disabled),
+.login-session-card__btn:active {
+  transform: scale(0.97);
+}
+
+.login-card__submit-btn .bi-arrow-right,
+.login-session-card__btn .bi-arrow-right {
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .login-card__submit-btn:hover:not(:disabled) .bi-arrow-right,
+  .login-session-card__btn:hover .bi-arrow-right {
+    transform: translateX(3px);
+  }
+}
+
+.login-card__submit-btn:disabled {
+  cursor: progress;
+}
+
+.login-card__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: loginSpin 0.6s linear infinite;
+}
+
+@keyframes loginSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-form-wrap__form--shake > .login-card__field,
+  .login-card__alert {
+    animation: none;
+  }
+  .login-card__spinner {
+    animation-duration: 1.6s;
   }
 }

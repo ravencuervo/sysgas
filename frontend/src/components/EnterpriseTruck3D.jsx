@@ -39,7 +39,7 @@ export default function EnterpriseTruck3D() {
     keyLight.position.set(5, 8, 5)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0xa3f5dc, 1.15)
+    const fillLight = new THREE.DirectionalLight(0xF7907E, 1.15)
     fillLight.position.set(-5, 3, -4)
     scene.add(fillLight)
 
@@ -60,25 +60,25 @@ export default function EnterpriseTruck3D() {
     })
 
     const jadeAccentMat = new THREE.MeshStandardMaterial({
-      color: 0x00a878,
+      color: 0x1F4A3A,
       roughness: 0.28,
       metalness: 0.28,
     })
 
     const darkTrimMat = new THREE.MeshStandardMaterial({
-      color: 0x16241e,
+      color: 0x183B2E,
       roughness: 0.58,
       metalness: 0.3,
     })
 
     const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x0d1f19,
+      color: 0x112A21,
       roughness: 0.06,
       metalness: 0.92,
     })
 
     const chromeMat = new THREE.MeshStandardMaterial({
-      color: 0xe6eeea,
+      color: 0xEFE5D2,
       roughness: 0.16,
       metalness: 0.9,
     })
@@ -94,7 +94,7 @@ export default function EnterpriseTruck3D() {
     const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xef4444 })
 
     const gasCylinderMat = new THREE.MeshStandardMaterial({
-      color: 0x0066a2,
+      color: 0x1F4A3A,
       roughness: 0.28,
       metalness: 0.24,
     })
@@ -405,11 +405,8 @@ export default function EnterpriseTruck3D() {
 
     // Plataforma Circular Tecnológica
     const basePlateGeo = new THREE.CylinderGeometry(3.1, 3.2, 0.08, 56)
-    const basePlateMat = new THREE.MeshStandardMaterial({
-      color: 0x0a6849,
-      roughness: 0.45,
-      metalness: 0.3,
-    })
+    // Color plano (sin sombreado ni degradado): bloque sólido de marca
+    const basePlateMat = new THREE.MeshBasicMaterial({ color: 0x183B2E })
     const basePlate = new THREE.Mesh(basePlateGeo, basePlateMat)
     basePlate.position.y = -0.04
     scene.add(basePlate)
@@ -417,7 +414,7 @@ export default function EnterpriseTruck3D() {
     const ringGeo = new THREE.RingGeometry(3.0, 3.08, 64)
     ringGeo.rotateX(-Math.PI / 2)
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xa3f5dc,
+      color: 0xEE4129,
       side: THREE.DoubleSide,
     })
     const ring = new THREE.Mesh(ringGeo, ringMat)

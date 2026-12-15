@@ -1,7 +1,25 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import QRCode from 'qrcode'
 
-export default function GasCylinderModel() {
+// Proporciones por capacidad (forma 0 = 5 kg, 1 = 10 kg, 2 = 45 kg)
+const SHAPES = [
+  { x: 0.92, y: 0.72 },
+  { x: 1, y: 1 },
+  { x: 0.66, y: 1.8 },
+]
+const shapeAt = (s) => {
+  const v = Math.min(2, Math.max(0, s))
+  const i = Math.min(1, Math.floor(v))
+  const t = v - i
+  return { x: SHAPES[i].x + (SHAPES[i + 1].x - SHAPES[i].x) * t, y: SHAPES[i].y + (SHAPES[i + 1].y - SHAPES[i].y) * t }
+}
+
+/**
+ * spinRef (opcional): ref numérico al que el recorrido de scroll suma impulso de giro.
+ * El modelo lo consume en cada frame y lo convierte en inercia de rotación.
+ */
+export default function GasCylinderModel({ spinRef = null, shapeRef = null, zoomRef = null }) {
   const mountRef = useRef(null)
 
   useEffect(() => {
@@ -35,7 +53,7 @@ export default function GasCylinderModel() {
 
     // ─── 3. Material Único Azul Uniforme para TODO el Balón ───
     // Color azul gas industrial exacto (#0066A2)
-    const UNIFORM_BLUE_HEX = 0x0066A2
+    const UNIFORM_BLUE_HEX = 0x1F4A3A
     const uniformBlueMaterial = new THREE.MeshStandardMaterial({
       color: UNIFORM_BLUE_HEX,
       roughness: 0.32,
@@ -57,7 +75,7 @@ export default function GasCylinderModel() {
     })
 
     const darkHoleMaterial = new THREE.MeshBasicMaterial({
-      color: 0x001B2E,
+      color: 0x112A21,
     })
 
     // ─── 4. Geometría Completa y Cerrada del Balón (Sin huecos en la base) ───
@@ -248,7 +266,7 @@ export default function GasCylinderModel() {
     // Carga de la textura con fondo 100% transparente: no altera el color azul del balón
     // y mantiene las letras nítidas, legibles y sin distorsión vertical.
     const decalTextureLoader = new THREE.TextureLoader()
-    const decalTexture = decalTextureLoader.load('/images/logos/sysgas_decal_text.png')
+    const decalTexture = decalTextureLoader.load('/images/logos/sysgas_decal_text.webp')
     decalTexture.colorSpace = THREE.SRGBColorSpace
 
     const decalMaterial = new THREE.MeshBasicMaterial({
@@ -277,6 +295,28 @@ export default function GasCylinderModel() {
     decalMesh.position.y = 0.22 // Centrado en el vientre del balón
     cylinderGroup.add(decalMesh)
 
+    // ─── 5b. Pasaporte QR real pegado a la chapa (a la derecha del texto SYSGAS) ───
+    const QR_THETA = Math.PI + 0.92 // ángulo local donde vive el QR
+    const QR_Y = 0.22
+    const qrCanvas = document.createElement('canvas')
+    const qrTexture = new THREE.CanvasTexture(qrCanvas)
+    qrTexture.colorSpace = THREE.SRGBColorSpace
+    const qrMaterial = new THREE.MeshBasicMaterial({ map: qrTexture, transparent: true, side: THREE.FrontSide })
+    QRCode.toCanvas(qrCanvas, `${window.location.origin}/balon/SYS-10K-000245`, {
+      margin: 1,
+      width: 256,
+      color: { dark: '#112A21', light: '#EFE5D2' },
+    })
+      .then(() => {
+        qrTexture.needsUpdate = true
+      })
+      .catch(() => {})
+    const qrArc = 0.34
+    const qrGeo = new THREE.CylinderGeometry(1.006, 1.006, 0.34, 16, 1, true, QR_THETA - qrArc / 2, qrArc)
+    const qrMesh = new THREE.Mesh(qrGeo, qrMaterial)
+    qrMesh.position.y = QR_Y
+    cylinderGroup.add(qrMesh)
+
     // Orientar de modo que SYSGAS en verde jade y la apertura con el perno dorado queden al frente
     cylinderGroup.rotation.y = Math.PI
 
@@ -294,11 +334,11 @@ export default function GasCylinderModel() {
     keyLight.position.set(4, 7, 5)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0x70C5F5, 0.6)
+    const fillLight = new THREE.DirectionalLight(0xF7907E, 0.6)
     fillLight.position.set(-4, 3, 4)
     scene.add(fillLight)
 
-    const rimLight = new THREE.DirectionalLight(0x00FFD1, 0.4)
+    const rimLight = new THREE.DirectionalLight(0xEE4129, 0.4)
     rimLight.position.set(0, -3, -4)
     scene.add(rimLight)
 
@@ -346,24 +386,54 @@ export default function GasCylinderModel() {
     // ─── 9. Bucle de Animación con THREE.Timer ───
     let frameId
     const timer = new THREE.Timer()
+    let zoom = 0
 
     const animate = (timestamp) => {
       frameId = requestAnimationFrame(animate)
       timer.update(timestamp)
       const elapsed = timer.getElapsed()
 
+      if (spinRef && spinRef.current) {
+        rotationVelocityY = Math.max(-0.12, Math.min(0.12, rotationVelocityY + spinRef.current))
+        spinRef.current = 0
+      }
+
+      // ─── Forma por capacidad (transformación 5 → 10 → 45 kg) ───
+      const shape = shapeAt(shapeRef ? shapeRef.current ?? 1 : 1)
+      const fit = Math.min(1, 1.12 / shape.y) // el 45 kg se encoge para caber en cuadro
+      const gx = cylinderGroup.scale.x + (shape.x * fit - cylinderGroup.scale.x) * 0.14
+      const gy = cylinderGroup.scale.y + (shape.y * fit - cylinderGroup.scale.y) * 0.14
+      cylinderGroup.scale.set(gx, gy, gx)
+
+      // ─── Zoom de cámara hacia el pasaporte QR ───
+      const zoomTarget = zoomRef ? zoomRef.current || 0 : 0
+      zoom += (zoomTarget - zoom) * 0.1
+      const qrWorldY = QR_Y * gy * 0.76
+      camera.position.z = 6.2 + (2.05 - 6.2) * zoom
+      camera.position.y = 0.08 + (qrWorldY - 0.08) * zoom
+      camera.lookAt(0, camera.position.y, 0)
+
       if (!isDragging) {
-        // Amortiguación con inercia y auto-rotación orbital sutil
-        cylinderGroup.rotation.y += rotationVelocityY
+        // Amortiguación con inercia y auto-rotación orbital sutil (se apaga con el zoom)
+        cylinderGroup.rotation.y += rotationVelocityY * (1 - zoom)
         rotationVelocityY *= 0.95
         if (Math.abs(rotationVelocityY) < 0.0025) {
-          rotationVelocityY = 0.0025 // velocidad base suave para mantener dinamismo
+          rotationVelocityY = rotationVelocityY < 0 ? -0.0025 : 0.0025 // velocidad base suave
+        }
+
+        // Con zoom: girar el balón hasta que el QR mire a la cámara
+        if (zoom > 0.01) {
+          const front = -QR_THETA
+          const turns = Math.round((cylinderGroup.rotation.y - front) / (Math.PI * 2))
+          const target = front + turns * Math.PI * 2
+          cylinderGroup.rotation.y += (target - cylinderGroup.rotation.y) * Math.min(1, zoom * 0.25)
         }
 
         // Leve oscilación vertical flotante de energía pura
-        cylinderGroup.rotation.x += (mouseY * 0.08 - cylinderGroup.rotation.x) * 0.04
-        cylinderGroup.rotation.z += (-mouseX * 0.04 - cylinderGroup.rotation.z) * 0.04
-        modelRoot.position.y = Math.sin(elapsed * 1.5) * 0.032
+        const calm = 1 - zoom
+        cylinderGroup.rotation.x += (mouseY * 0.08 * calm - cylinderGroup.rotation.x) * 0.04
+        cylinderGroup.rotation.z += (-mouseX * 0.04 * calm - cylinderGroup.rotation.z) * 0.04
+        modelRoot.position.y = Math.sin(elapsed * 1.5) * 0.032 * calm
       } else {
         modelRoot.position.y = 0
       }
@@ -400,7 +470,7 @@ export default function GasCylinderModel() {
         el.removeChild(renderer.domElement)
       }
     }
-  }, [])
+  }, [spinRef, shapeRef, zoomRef])
 
   return (
     <div

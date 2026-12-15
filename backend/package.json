@@ -7,7 +7,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "node --watch --env-file=.env src/server.ts",
+    "dev": "tsc && node --watch --env-file=.env dist/server.js",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",

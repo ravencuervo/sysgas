@@ -47,9 +47,9 @@ export default function AdminCharts({ cylinders, orders, locations }) {
 
   // Donut de calidad de balones (sumando cantidad real por lote)
   const qualityCounts = [
-    { label: 'Apto', count: sumBatch(cylinders.filter((c) => c.calidad === 'Apto')), color: '#00A878' },
-    { label: 'En inspección', count: sumBatch(cylinders.filter((c) => c.calidad === 'En inspección')), color: '#D97706' },
-    { label: 'Mantenimiento', count: sumBatch(cylinders.filter((c) => c.calidad === 'Mantenimiento')), color: '#DC2626' },
+    { label: 'Apto', count: sumBatch(cylinders.filter((c) => c.calidad === 'Apto')), color: '#1F4A3A' },
+    { label: 'En inspección', count: sumBatch(cylinders.filter((c) => c.calidad === 'En inspección')), color: '#B7791F' },
+    { label: 'Mantenimiento', count: sumBatch(cylinders.filter((c) => c.calidad === 'Mantenimiento')), color: '#B42318' },
   ]
   const totalCyl = sumBatch(cylinders)
   const safeTotalCyl = Math.max(1, totalCyl)
@@ -87,7 +87,7 @@ export default function AdminCharts({ cylinders, orders, locations }) {
                   y1={y}
                   x2="404"
                   y2={y}
-                  stroke="#E2EDE7"
+                  stroke="#E6D8BE"
                   strokeDasharray="5 5"
                   strokeWidth="1"
                 />
@@ -100,15 +100,15 @@ export default function AdminCharts({ cylinders, orders, locations }) {
               const hIn = (item.entradas / peakSalidas) * 108
               return (
                 <g key={item.cap} className="adm-bar-group">
-                  <rect x={groupX} y={144 - hOut} width="26" height={Math.max(4, hOut)} rx="5" fill="#00A878" />
+                  <rect x={groupX} y={144 - hOut} width="26" height={Math.max(4, hOut)} rx="5" fill="#1F4A3A" />
                   <rect x={groupX + 32} y={144 - hIn} width="26" height={Math.max(4, hIn)} rx="5" fill="#7AD8BA" />
-                  <text x={groupX + 13} y={136 - hOut} textAnchor="middle" fill="#062118" fontSize="11" fontWeight="800">
+                  <text x={groupX + 13} y={136 - hOut} textAnchor="middle" fill="#112A21" fontSize="11" fontWeight="800">
                     {item.salidas}
                   </text>
-                  <text x={groupX + 45} y={136 - hIn} textAnchor="middle" fill="#062118" fontSize="11" fontWeight="800">
+                  <text x={groupX + 45} y={136 - hIn} textAnchor="middle" fill="#112A21" fontSize="11" fontWeight="800">
                     {item.entradas}
                   </text>
-                  <text x={groupX + 29} y="168" textAnchor="middle" fill="#5D786D" fontSize="12" fontWeight="700">
+                  <text x={groupX + 29} y="168" textAnchor="middle" fill="#6B6F60" fontSize="12" fontWeight="700">
                     {item.cap}
                   </text>
                 </g>
@@ -137,15 +137,15 @@ export default function AdminCharts({ cylinders, orders, locations }) {
           <svg viewBox={`0 0 ${chartW} ${chartH}`} className="adm-chart__svg" role="img" aria-label="Tendencia de ingresos de pedidos">
             <defs>
               <linearGradient id="sysgasAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00A878" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="#00A878" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="#1F4A3A" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#1F4A3A" stopOpacity="0.02" />
               </linearGradient>
             </defs>
             <polygon points={areaPts} fill="url(#sysgasAreaGrad)" />
             {points.length > 1 && (
               <polyline
                 fill="none"
-                stroke="#00A878"
+                stroke="#1F4A3A"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -153,7 +153,7 @@ export default function AdminCharts({ cylinders, orders, locations }) {
               />
             )}
             {points.map((p) => (
-              <circle key={p.label} cx={p.x} cy={p.y} r="4" fill="#FFFFFF" stroke="#007A57" strokeWidth="2.5" />
+              <circle key={p.label} cx={p.x} cy={p.y} r="4" fill="#FFFFFF" stroke="#183B2E" strokeWidth="2.5" />
             ))}
           </svg>
 
@@ -180,7 +180,7 @@ export default function AdminCharts({ cylinders, orders, locations }) {
 
           <div className="adm-donut-wrap">
             <svg viewBox="0 0 120 120" className="adm-donut-svg" role="img" aria-label="Distribución de calidad de cilindros">
-              <circle cx="60" cy="60" r={radius} fill="none" stroke="#EEF2F0" strokeWidth="14" />
+              <circle cx="60" cy="60" r={radius} fill="none" stroke="#EFE5D2" strokeWidth="14" />
               {donutSegments.map((seg) => (
                 <circle
                   key={seg.label}
@@ -195,10 +195,10 @@ export default function AdminCharts({ cylinders, orders, locations }) {
                   transform="rotate(-90 60 60)"
                 />
               ))}
-              <text x="60" y="57" textAnchor="middle" fill="#0A1B14" fontSize="20" fontWeight="900">
+              <text x="60" y="57" textAnchor="middle" fill="#152A22" fontSize="20" fontWeight="900">
                 {totalCyl}
               </text>
-              <text x="60" y="72" textAnchor="middle" fill="#5D786D" fontSize="9" fontWeight="700">
+              <text x="60" y="72" textAnchor="middle" fill="#6B6F60" fontSize="9" fontWeight="700">
                 BALONES
               </text>
             </svg>

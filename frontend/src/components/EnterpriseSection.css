@@ -29,7 +29,7 @@
 }
 
 .px-enterprise__icon {
-  color: #A3F5DC;
+  color: #F7907E;
   font-size: 1.55rem;
   margin-bottom: 16px;
   display: inline-block;
@@ -76,7 +76,7 @@
 }
 
 .px-enterprise__bullet-list i {
-  color: #A3F5DC;
+  color: #F7907E;
   font-size: 1.05rem;
   flex-shrink: 0;
 }
@@ -110,7 +110,7 @@
 }
 
 .px-enterprise__3d-hint i {
-  color: #A3F5DC;
+  color: #F7907E;
 }
 
 .px-enterprise__pilot-info {
@@ -145,15 +145,15 @@
   padding: 14px 26px;
   font-size: 0.95rem;
   font-weight: 800;
-  background-color: #FFFFFF;
-  color: #0A1B14;
+  background-color: var(--bg-white);
+  color: #152A22;
   border-color: #FFFFFF;
 }
 
 .px-enterprise__btn-affiliate:hover {
-  background-color: #A3F5DC;
-  border-color: #A3F5DC;
-  color: #062118;
+  background-color: #F7907E;
+  border-color: #F7907E;
+  color: #112A21;
 }
 
 @media (max-width: 992px) {

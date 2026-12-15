@@ -51,11 +51,11 @@
   align-items: flex-start;
   gap: 18px;
   padding: 24px 0;
-  border-top: 1px solid #D6E4DC;
+  border-top: 1px solid #D6C4A3;
 }
 
 .px-cta__item:last-child {
-  border-bottom: 1px solid #D6E4DC;
+  border-bottom: 1px solid #D6C4A3;
 }
 
 .px-cta__item-icon {
@@ -90,3 +90,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Puerto final del balón viajero */
+.px-cta__slot {
+  --slot-h: 320px;
+  max-width: 320px;
+  margin-top: 48px;
+}
+

@@ -2,8 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background-color: rgba(6, 33, 24, 0.72);
-  backdrop-filter: blur(4px);
+  background-color: rgba(17, 42, 33, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,7 +18,6 @@
   color: var(--text-body);
   border-radius: var(--radius-lg);
   padding: clamp(24px, 4vw, 36px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
 }
 
 .px-modal__header {
@@ -28,7 +26,7 @@
   align-items: flex-start;
   gap: 16px;
   padding-bottom: 18px;
-  border-bottom: 1px solid #E2EDE7;
+  border-bottom: 1px solid #E6D8BE;
   margin-bottom: 22px;
 }
 
@@ -47,7 +45,7 @@
 
 .px-modal__close {
   background: transparent;
-  border: 1px solid #D6E4DC;
+  border: 1px solid #D6C4A3;
   border-radius: var(--radius-md);
   color: var(--text-title);
   width: 38px;
@@ -115,7 +113,7 @@
   width: 100%;
   min-width: 0;
   padding: 11px 13px;
-  border: 1px solid #D6E4DC;
+  border: 1px solid #D6C4A3;
   border-radius: var(--radius-md);
   background-color: var(--bg-smoke);
   color: var(--text-title);

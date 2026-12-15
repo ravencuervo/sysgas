@@ -94,16 +94,29 @@
 .btn i {
   transition: transform var(--trans-fast);
 }
+.btn:active {
+  transform: scale(0.97);
+  transition-duration: 0.1s;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--jade-primary);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-secondary:hover i.bi-arrow-right {
+    transform: translateX(4px);
+  }
+}
 
-/* Primario: Jade Sólido Puro */
+/* Primario: Rojo tomate (el 10% de acento, solo acciones clave) */
 .btn-primary {
-  background-color: var(--jade-primary);
+  background-color: var(--accent);
   color: var(--text-white);
-  border-color: var(--jade-primary);
+  border-color: var(--accent);
 }
 .btn-primary:hover {
-  background-color: var(--jade-dark);
-  border-color: var(--jade-dark);
+  background-color: var(--accent-dark);
+  border-color: var(--accent-dark);
   color: var(--text-white);
 }
 .btn-primary:hover i.bi-arrow-right {
@@ -227,10 +240,12 @@
               transform var(--trans-smooth);
   position: relative;
 }
-.solid-card:hover {
-  border-color: var(--jade-primary);
-  background-color: var(--bg-card-hover);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .solid-card:hover {
+    border-color: var(--jade-primary);
+    background-color: var(--bg-card-hover);
+    transform: translateY(-2px);
+  }
 }
 
 /* ─── Badges Sólidos ─── */
@@ -267,14 +282,36 @@
    ══════════════════════════════════════════════════════════════════ */
 .reveal {
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.23, 1, 0.32, 1),
+              transform 0.7s cubic-bezier(0.23, 1, 0.32, 1),
+              filter 0.7s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .reveal.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
+  filter: none;
+}
+
+/* ─── Titular del hero: letras que suben desde una máscara ─── */
+.sys-split {
+  display: inline-block;
+}
+.sys-split__mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.06em;
+}
+.sys-split__char {
+  display: inline-block;
+  transform: translateY(105%);
+  animation: sysCharUp 0.9s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--d, 0) * 38ms + 120ms);
+}
+@keyframes sysCharUp {
+  to { transform: none; }
 }
 
 .reveal-delay-1 { transition-delay: 0.06s; }
@@ -299,117 +336,71 @@
               color 0.22s ease;
 }
 
-/* Preloader SYSGAS (Jade Puro + Logo Blanco + 3 Puntos) */
-.sys-preloader {
-  min-height: 100vh;
-  min-height: 100dvh;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--bg-jade);
-  padding: 24px;
-}
-
-.sys-preloader--overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background-color: rgba(13, 125, 89, 0.96);
-  backdrop-filter: blur(6px);
-  animation: routeFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sys-preloader__inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
-
-.sys-preloader__logo {
-  width: 84px;
-  height: 84px;
-  object-fit: contain;
-  animation: sysPreloaderFloat 2.4s ease-in-out infinite;
-}
-
-.sys-preloader__dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sys-preloader__dots span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--bg-white);
-  animation: sysPreloaderDot 1.2s ease-in-out infinite;
-}
-
-.sys-preloader__dots span:nth-child(2) {
-  animation-delay: 0.16s;
-}
-
-.sys-preloader__dots span:nth-child(3) {
-  animation-delay: 0.32s;
-}
-
-.sys-preloader__label {
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.92);
-  margin: 0;
-}
-
-@keyframes sysPreloaderFloat {
-  0%, 100% {
-    transform: translateY(0);
-    opacity: 0.96;
-  }
-  50% {
-    transform: translateY(-4px);
-    opacity: 1;
-  }
-}
-
-@keyframes sysPreloaderDot {
-  0%, 80%, 100% {
-    transform: scale(0.65);
-    opacity: 0.4;
-  }
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
 /* Transición suave entre páginas */
 .route-transition {
-  animation: routeFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: routeFadeIn 0.42s cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 @keyframes routeFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
+    filter: none;
+  }
+}
+
+/* View Transitions API: la página saliente se desvanece y se aleja,
+   la entrante aparece de inmediato y la anima .route-transition. */
+::view-transition-old(root) {
+  animation: routeFadeOut 0.18s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+@keyframes routeFadeOut {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+/* Entrada escalonada reutilizable para módulos y listas */
+.sys-stagger > * {
+  animation: sysStaggerIn 0.38s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.sys-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.sys-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.sys-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.sys-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.sys-stagger > *:nth-child(n + 6) { animation-delay: 240ms; }
+
+@keyframes sysStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-transition {
+  .route-transition,
+  .sys-stagger > *,
+  .sys-split__char,
+  ::view-transition-old(root) {
     animation: none;
   }
   .reveal {
     opacity: 1;
     transform: none;
+    filter: none;
     transition: none;
+  }
+  .sys-split__char {
+    transform: none;
   }
   .status-dot,
   .marquee-track {
@@ -500,10 +491,38 @@
 
 @media (prefers-reduced-motion: reduce) {
   .reveal,
-  .sys-morph-icon__layer,
-  .sys-preloader__logo,
-  .sys-preloader__dots span {
+  .sys-morph-icon__layer {
     animation: none !important;
     transition: none !important;
   }
 }
+
+/* Palabras de titulares animadas por scroll (GSAP) */
+.scrub-word {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform, opacity;
+}
+
+/* Transición fluida entre páginas y módulos */
+.route-transition {
+  animation: sysRouteEnter 260ms var(--ease-out) both;
+}
+
+@keyframes sysRouteEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-transition {
+    animation: none;
+  }
+}
+

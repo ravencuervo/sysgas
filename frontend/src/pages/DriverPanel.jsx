@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { toast } from '../lib/toast'
+import { useNewItems, useSilentRefresh } from '../hooks/usePanelLive'
+import PanelSkeleton from '../components/PanelSkeleton.jsx'
+import CountUp from '../components/CountUp.jsx'
+import NotificationCenter from '../components/NotificationCenter.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../lib/api.js'
 import { db } from '../lib/supabase.js'
@@ -34,21 +39,17 @@ export default function DriverPanel() {
   const [loadError, setLoadError] = useState('')
   const [weighModal, setWeighModal] = useState(null)
   const [incidentOpen, setIncidentOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [toast, setToast] = useState(null)
 
   function notify(text) {
-    const id = `DN-${Date.now()}`
-    setToast({ id, texto: text })
-    window.setTimeout(() => {
-      setToast((curr) => (curr?.id === id ? null : curr))
-    }, 3600)
+    toast.auto(text)
   }
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    setLoadError('')
+  const loadData = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true)
+      setLoadError('')
+    }
     try {
       const data = await apiFetch('/api/admin/resumen')
       setDeliveries((data.pedidos || []).map(mapOrder))
@@ -56,15 +57,26 @@ export default function DriverPanel() {
       setIncidents(data.incidencias || [])
       setNotifications((data.notificaciones || []).map(mapNotification))
     } catch (err) {
-      setLoadError(err.message)
+      if (!silent) setLoadError(err.message)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void loadData()
   }, [loadData])
+
+  useSilentRefresh(() => loadData({ silent: true }))
+
+  useNewItems(deliveries, (fresh) => {
+    const first = fresh[0]
+    toast.info(fresh.length > 1 ? `${fresh.length} pedidos nuevos` : `Nuevo pedido · ${first.cliente || 'Cliente'}`, {
+      description: fresh.length > 1 ? 'Revisa la bandeja de pedidos.' : `${first.cantidad} × ${first.capacidad} · ${first.direccion || first.ciudad}`,
+      duration: 8000,
+      action: { label: 'Ver pedidos', onClick: () => setTab('entregas') },
+    })
+  })
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -84,7 +96,7 @@ export default function DriverPanel() {
         body: { estado: nextState },
       })
       notify(`Pedido ${order.ticket} actualizado a: ${STATUS_LABELS[nextState] || nextState}`)
-      await loadData()
+      await loadData({ silent: true })
     } catch (err) {
       notify(`Error: ${err.message}`)
     }
@@ -112,7 +124,7 @@ export default function DriverPanel() {
       })
       notify(`Entrega confirmada en BD: ${weighModal.ticket} · Neto ${neto} kg`)
       setWeighModal(null)
-      await loadData()
+      await loadData({ silent: true })
     } catch (err) {
       notify(`Error: ${err.message}`)
     }
@@ -132,7 +144,7 @@ export default function DriverPanel() {
       })
       setIncidentOpen(false)
       notify(`Incidencia guardada en BD: ${raw.tipo}`)
-      await loadData()
+      await loadData({ silent: true })
     } catch (err) {
       notify(`Error: ${err.message}`)
     }
@@ -140,7 +152,6 @@ export default function DriverPanel() {
 
   const activeDeliveries = deliveries.filter((d) => !['entregado', 'cancelado'].includes(d.estado))
   const completedDeliveries = deliveries.filter((d) => d.estado === 'entregado')
-  const unreadCount = notifications.filter((n) => !n.leida).length
 
   return (
     <div className="adm">
@@ -158,7 +169,7 @@ export default function DriverPanel() {
           <div className="adm__sidebar-head">
             <Link to="/" className="adm__brand">
               <img
-                src="/images/logos/sysgas_logo_monochrome_white.png"
+                src="/images/brand/sysgas-mark-light-128.webp"
                 alt="SYSGAS"
                 className="adm__brand-img"
               />
@@ -236,7 +247,7 @@ export default function DriverPanel() {
             <div className="adm__crumb">
               <span>Repartidor SYSGAS</span>
               <i className="bi bi-chevron-right" />
-              <strong>{NAV_ITEMS.find((n) => n.id === tab)?.label}</strong>
+              <strong key={tab}>{NAV_ITEMS.find((n) => n.id === tab)?.label}</strong>
             </div>
           </div>
 
@@ -244,49 +255,26 @@ export default function DriverPanel() {
             <button type="button" className="adm__icon-btn" onClick={loadData} aria-label="Actualizar datos">
               <i className="bi bi-arrow-clockwise" />
             </button>
-            <div className="adm__notif-wrap">
-              <button
-                type="button"
-                className="adm__notif-btn"
-                onClick={() => setNotifOpen((o) => !o)}
-                aria-label="Notificaciones del repartidor"
-              >
-                <i className="bi bi-bell" />
-                {unreadCount > 0 && <span className="adm__notif-badge">{unreadCount}</span>}
-              </button>
-
-              {notifOpen && (
-                <div className="adm__notif-drawer" role="region" aria-label="Ventana de notificaciones">
-                  <div className="adm__notif-head">
-                    <strong>Notificaciones BD</strong>
-                    <button type="button" onClick={() => setNotifOpen(false)}>Cerrar</button>
-                  </div>
-                  <ul>
-                    {notifications.length === 0 ? (
-                      <li><p>Sin notificaciones en BD.</p></li>
-                    ) : (
-                      notifications.map((n) => (
-                        <li key={n.id}>
-                          <p>{n.texto}</p>
-                          <small>{n.tiempo}</small>
-                        </li>
-                      ))
-                    )}
-                  </ul>
-                </div>
-              )}
-            </div>
+            <NotificationCenter
+              notifications={notifications}
+              title="Alertas de reparto"
+              ariaLabel="Notificaciones del repartidor"
+              onSelectNotification={(n) => {
+                if (/incidencia|fuga|alerta/i.test(n.texto)) setTab('incidencias')
+                else setTab('entregas')
+              }}
+            />
           </div>
         </header>
 
         <div className="adm__content" key={tab}>
           {loadError && (
-            <div className="adm__notice" role="alert" style={{ backgroundColor: '#FEE2E2', borderLeftColor: '#DC2626', color: '#991B1B' }}>
+            <div className="adm__notice" role="alert" style={{ backgroundColor: '#FDE1DA', borderLeftColor: '#B42318', color: '#8A1C12' }}>
               <i className="bi bi-exclamation-triangle-fill" />
               <span>Sin conexión con backend ({loadError}). Inicia `backend` con `npm run dev`.</span>
             </div>
           )}
-          {loading && !loadError && <p role="status">Cargando datos desde Supabase…</p>}
+          {loading && !loadError && <PanelSkeleton />}
 
           {tab === 'entregas' && (
             <section className="adm__view" aria-labelledby="drv-entregas-title">
@@ -300,21 +288,21 @@ export default function DriverPanel() {
               <div className="adm__metrics">
                 <div className="adm__metric">
                   <span>Pendientes / en ruta</span>
-                  <strong>{activeDeliveries.length}</strong>
+                  <strong><CountUp value={activeDeliveries.length} /></strong>
                 </div>
                 <div className="adm__metric">
                   <span>Entregados</span>
-                  <strong>{completedDeliveries.length}</strong>
+                  <strong><CountUp value={completedDeliveries.length} /></strong>
                 </div>
                 <div className="adm__metric">
                   <span>Cobrado</span>
                   <strong>
-                    S/ {completedDeliveries.reduce((acc, d) => acc + Number(d.totalPen || 0), 0).toFixed(2)}
+                    <CountUp value={completedDeliveries.reduce((acc, d) => acc + Number(d.totalPen || 0), 0)} format={(n) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} />
                   </strong>
                 </div>
                 <div className="adm__metric">
                   <span>Lotes en BD</span>
-                  <strong>{loadBatches.length}</strong>
+                  <strong><CountUp value={loadBatches.length} /></strong>
                 </div>
               </div>
 
@@ -597,13 +585,6 @@ export default function DriverPanel() {
               </div>
             </form>
           </div>
-        </div>
-      )}
-
-      {toast && (
-        <div className="adm-toast" role="status" aria-live="polite">
-          <i className="bi bi-check-circle-fill" />
-          <span>{toast.texto}</span>
         </div>
       )}
     </div>

@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react'
 import HeroWaveGrid from './HeroWaveGrid.jsx'
+import { JourneySlot } from './CylinderJourney.jsx'
 import './HeroSection.css'
 
 const GasCylinderModel = lazy(() => import('./GasCylinderModel.jsx'))
 
-export default function HeroSection() {
+export default function HeroSection({ journey = false }) {
   return (
     <section className="sys-hero" id="inicio">
       {/* Cuadrícula Técnica Dinámica con Ondas de Flujo (Opción 3) */}
@@ -20,9 +21,13 @@ export default function HeroSection() {
         <div className="sys-hero__stage">
           <div className="sys-hero__cylinder-wrapper">
             <div className="sys-hero__3d-box">
-              <Suspense fallback={null}>
-                <GasCylinderModel />
-              </Suspense>
+              {journey ? (
+                <JourneySlot className="journey-slot--hero" />
+              ) : (
+                <Suspense fallback={null}>
+                  <GasCylinderModel />
+                </Suspense>
+              )}
             </div>
           </div>
         </div>

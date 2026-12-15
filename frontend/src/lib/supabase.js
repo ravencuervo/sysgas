@@ -85,6 +85,26 @@ export const DEFAULT_CATALOG = [
   },
 ]
 
+/** Repara texto UTF-8 que llegó leído como Latin-1 desde la BD ("BalÃ³n" → "Balón"). */
+// Caracteres de Windows-1252 en 0x80–0x9F (p. ej. "—" = 0x97), para deshacer el doble encoding.
+const CP1252 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ'
+
+function fixText(value) {
+  if (typeof value !== 'string' || !/[ÃÂ]/.test(value)) return value
+  try {
+    const bytes = Uint8Array.from(value, (ch) => {
+      const code = ch.charCodeAt(0)
+      if (code < 0x100) return code
+      const i = CP1252.indexOf(ch)
+      if (i < 0) throw new Error('no cp1252')
+      return 0x80 + i
+    })
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return value
+  }
+}
+
 export async function catalog() {
   if (!supabase) {
     return DEFAULT_CATALOG
@@ -103,9 +123,10 @@ export async function catalog() {
     return data.map(p => ({
       ...p,
       capacity: p.capacidad.replace('kg', ' kg'),
-      name: p.nombre_comercial,
-      dimensions: p.dimensiones,
-      idealFor: p.descripcion,
+      nombre_comercial: fixText(p.nombre_comercial),
+      name: fixText(p.nombre_comercial),
+      dimensions: fixText(p.dimensiones),
+      idealFor: fixText(p.descripcion),
       price: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(p.precio_venta_pen),
       popular: p.capacidad === '10kg',
       icon: p.capacidad === '5kg' ? 'bi-house-heart-fill' : p.capacidad === '45kg' ? 'bi-building-fill-gear' : 'bi-fire',
