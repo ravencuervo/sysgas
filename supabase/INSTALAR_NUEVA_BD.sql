@@ -1,10 +1,10 @@
 ﻿-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
---   SISTEMA SYSGAS Â· ARQUITECTURA DE BASE DE DATOS PARA POSTGRESQL & SUPABASE
---   RegiÃ³n: Puno, PerÃº Â© 2026
---   MÃ³dulos: Trazabilidad QR, IoT Pesaje Digital, Flota GPS, Pedidos & B2B
+--   SISTEMA SYSGAS · ARQUITECTURA DE BASE DE DATOS PARA POSTGRESQL & SUPABASE
+--   Región: Puno, Perú © 2026
+--   Módulos: Trazabilidad QR, IoT Pesaje Digital, Flota GPS, Pedidos & B2B
 -- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
--- â”€â”€â”€ 0. EXTENSIONES BÃSICAS â”€â”€â”€
+-- â”€â”€â”€ 0. EXTENSIONES BÁSICAS â”€â”€â”€
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -13,12 +13,12 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- Roles de usuarios del ecosistema SYSGAS
 DO $$ BEGIN
   CREATE TYPE public.rol_usuario AS ENUM (
-    'super_admin',          -- Control total del sistema y auditorÃ­a
-    'empresa_admin',        -- Gerente/dueÃ±o de distribuidora B2B
-    'supervisor_calidad',   -- Inspector de pruebas hidrostÃ¡ticas e ISO
-    'planta_operador',      -- Operador de envasado y calibraciÃ³n de tara
-    'chofer_repartidor',    -- Conductor en ruta con app mÃ³vil y GPS
-    'cliente_comun'         -- Usuario final / consumidor del balÃ³n
+    'super_admin',          -- Control total del sistema y auditoría
+    'empresa_admin',        -- Gerente/dueño de distribuidora B2B
+    'supervisor_calidad',   -- Inspector de pruebas hidrostáticas e ISO
+    'planta_operador',      -- Operador de envasado y calibración de tara
+    'chofer_repartidor',    -- Conductor en ruta con app móvil y GPS
+    'cliente_comun'         -- Usuario final / consumidor del balón
   );
 EXCEPTION
   WHEN duplicate_object THEN null;
@@ -27,25 +27,25 @@ END $$;
 -- Capacidades oficiales de cilindros
 DO $$ BEGIN
   CREATE TYPE public.capacidad_cilindro AS ENUM (
-    '5kg',    -- BalÃ³n PortÃ¡til / Camping
-    '10kg',   -- BalÃ³n Familiar DomÃ©stico EstÃ¡ndar
-    '45kg'    -- BalÃ³n Industrial / Comercial
+    '5kg',    -- Balón Portátil / Camping
+    '10kg',   -- Balón Familiar Doméstico Estándar
+    '45kg'    -- Balón Industrial / Comercial
   );
 EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;
 
--- Ciclo de vida y estado fÃ­sico del cilindro de gas
+-- Ciclo de vida y estado físico del cilindro de gas
 DO $$ BEGIN
   CREATE TYPE public.estado_cilindro AS ENUM (
     'en_planta',            -- En planta envasadora para llenado
     'en_almacen',           -- Almacenado y certificado listo para despacho
-    'cargado_camion',       -- Asignado a unidad mÃ³vil de reparto
+    'cargado_camion',       -- Asignado a unidad móvil de reparto
     'en_ruta_entrega',      -- En camino a domicilio del cliente
     'entregado_cliente',    -- En poder del cliente (activo)
-    'recuperado_vacio',     -- BalÃ³n vacÃ­o devuelto por el cliente
-    'en_mantenimiento',     -- ReparaciÃ³n de vÃ¡lvula o soldadura
-    'baja_recalificacion'   -- Retirado por falla en prueba hidrostÃ¡tica
+    'recuperado_vacio',     -- Balón vacío devuelto por el cliente
+    'en_mantenimiento',     -- Reparación de válvula o soldadura
+    'baja_recalificacion'   -- Retirado por falla en prueba hidrostática
   );
 EXCEPTION
   WHEN duplicate_object THEN null;
@@ -54,10 +54,10 @@ END $$;
 -- Estados de pedidos
 DO $$ BEGIN
   CREATE TYPE public.estado_pedido AS ENUM (
-    'pendiente',            -- Recibido en web o app mÃ³vil
-    'asignado_chofer',      -- Asignado al camiÃ³n mÃ¡s cercano
+    'pendiente',            -- Recibido en web o app móvil
+    'asignado_chofer',      -- Asignado al camión más cercano
     'en_camino',            -- Chofer en ruta hacia el domicilio
-    'en_puerta_pesaje',     -- En puerta: validaciÃ³n de balanza digital
+    'en_puerta_pesaje',     -- En puerta: validación de balanza digital
     'entregado',            -- Entregado y cobrado conforme
     'cancelado'             -- Pedido cancelado
   );
@@ -65,7 +65,7 @@ EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;
 
--- MÃ©todos de pago disponibles en Puno
+-- Métodos de pago disponibles en Puno
 DO $$ BEGIN
   CREATE TYPE public.metodo_pago AS ENUM (
     'efectivo',
@@ -102,7 +102,7 @@ EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;
 
--- Estado de solicitudes B2B de afiliaciÃ³n
+-- Estado de solicitudes B2B de afiliación
 DO $$ BEGIN
   CREATE TYPE public.estado_afiliacion AS ENUM (
     'pendiente_revision',
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS public.empresas_distribuidoras (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 2.2 Plantas Envasadoras de GLP (BahÃ­as de llenado e inspecciÃ³n)
+-- 2.2 Plantas Envasadoras de GLP (Bahías de llenado e inspección)
 CREATE TABLE IF NOT EXISTS public.plantas_envasadoras (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   codigo_planta VARCHAR(30) UNIQUE NOT NULL, -- Ej: 'PL-PUNO-01'
@@ -166,13 +166,13 @@ CREATE TABLE IF NOT EXISTS public.perfiles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 2.4 CatÃ¡logo Oficial de Productos GLP
+-- 2.4 Catálogo Oficial de Productos GLP
 CREATE TABLE IF NOT EXISTS public.productos_catalogo (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   capacidad public.capacidad_cilindro NOT NULL UNIQUE,
-  nombre_comercial VARCHAR(80) NOT NULL,     -- 'BalÃ³n Familiar 10 kg'
+  nombre_comercial VARCHAR(80) NOT NULL,     -- 'Balón Familiar 10 kg'
   descripcion TEXT NOT NULL,
-  dimensiones VARCHAR(60) NOT NULL,          -- '62 cm alto Ã— 30 cm Ã¸'
+  dimensiones VARCHAR(60) NOT NULL,          -- '62 cm alto × 30 cm ø'
   tara_promedio_kg NUMERIC(6, 2) NOT NULL,   -- 11.50
   peso_neto_gas_kg NUMERIC(6, 2) NOT NULL,   -- 10.00
   precio_venta_pen NUMERIC(8, 2) NOT NULL,   -- 48.00
@@ -183,7 +183,7 @@ CREATE TABLE IF NOT EXISTS public.productos_catalogo (
 );
 
 
--- â”€â”€â”€ 3. FLOTA DE TRANSPORTE Y TELEMETRÃA GPS â”€â”€â”€
+-- â”€â”€â”€ 3. FLOTA DE TRANSPORTE Y TELEMETRÍA GPS â”€â”€â”€
 
 -- 3.1 Camiones Repartidores
 CREATE TABLE IF NOT EXISTS public.camiones_flota (
@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS public.camiones_flota (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 3.2 Historial de TelemetrÃ­a GPS en Tiempo Real
+-- 3.2 Historial de Telemetría GPS en Tiempo Real
 CREATE TABLE IF NOT EXISTS public.camiones_telemetria (
   id BIGSERIAL PRIMARY KEY,
   camion_id UUID NOT NULL REFERENCES public.camiones_flota(id) ON DELETE CASCADE,
@@ -221,11 +221,11 @@ CREATE TABLE IF NOT EXISTS public.camiones_telemetria (
 
 -- â”€â”€â”€ 4. CILINDROS DE GAS & PASAPORTE QR INMUTABLE â”€â”€â”€
 
--- 4.1 Cilindros FÃ­sicos (Pasaporte Digital Unitario)
+-- 4.1 Cilindros Físicos (Pasaporte Digital Unitario)
 CREATE TABLE IF NOT EXISTS public.cilindros (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   codigo_qr VARCHAR(60) UNIQUE NOT NULL,      -- Ej: 'SYS-2026-LPG-001' o 'GD-2024-00142'
-  uuid_inmutable VARCHAR(64) UNIQUE NOT NULL, -- Hash o UUID pÃºblico del pasaporte
+  uuid_inmutable VARCHAR(64) UNIQUE NOT NULL, -- Hash o UUID público del pasaporte
   numero_serie_fabricacion VARCHAR(60) NOT NULL,
   capacidad public.capacidad_cilindro NOT NULL DEFAULT '10kg',
   empresa_duena_id UUID REFERENCES public.empresas_distribuidoras(id) ON DELETE SET NULL,
@@ -233,8 +233,8 @@ CREATE TABLE IF NOT EXISTS public.cilindros (
   camion_actual_id UUID REFERENCES public.camiones_flota(id) ON DELETE SET NULL,
   cliente_actual_id UUID REFERENCES public.perfiles(id) ON DELETE SET NULL,
   
-  -- Pesos y calibraciÃ³n fÃ­sica (Sistema mÃ©trico)
-  tara_calibrada_kg NUMERIC(6, 2) NOT NULL,   -- Tara vacÃ­a estampada (ej: 11.45 kg)
+  -- Pesos y calibración física (Sistema métrico)
+  tara_calibrada_kg NUMERIC(6, 2) NOT NULL,   -- Tara vacía estampada (ej: 11.45 kg)
   peso_bruto_actual_kg NUMERIC(6, 2),        -- Con gas (ej: 21.45 kg)
   
   -- Estado y trazabilidad
@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS public.cilindros (
   fecha_fabricacion DATE,
   fecha_ultimo_envasado TIMESTAMPTZ,
   fecha_ultima_prueba_hidrostatica DATE,     -- Prueba a 14.7 bar
-  fecha_proxima_recalificacion DATE,         -- Vigencia por norma tÃ©cnica
+  fecha_proxima_recalificacion DATE,         -- Vigencia por norma técnica
   norma_tecnica_certificada VARCHAR(60) DEFAULT 'ISO 4706 / NTP 350.011',
   
   -- Bloqueo de seguridad preventivo
@@ -257,11 +257,11 @@ CREATE TABLE IF NOT EXISTS public.cilindros (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 4.2 Historial Inmutable de Eventos del BalÃ³n (AuditorÃ­a para el escÃ¡ner QR)
+-- 4.2 Historial Inmutable de Eventos del Balón (Auditoría para el escáner QR)
 CREATE TABLE IF NOT EXISTS public.cilindros_trazabilidad (
   id BIGSERIAL PRIMARY KEY,
   cilindro_id UUID NOT NULL REFERENCES public.cilindros(id) ON DELETE CASCADE,
-  tipo_evento VARCHAR(80) NOT NULL, -- 'Llenado y Control de Tara', 'Prueba HidrostÃ¡tica', 'Despacho', 'Entrega a Cliente'
+  tipo_evento VARCHAR(80) NOT NULL, -- 'Llenado y Control de Tara', 'Prueba Hidrostática', 'Despacho', 'Entrega a Cliente'
   descripcion TEXT NOT NULL,
   operador_nombre VARCHAR(120),
   operador_licencia VARCHAR(60),
@@ -278,7 +278,7 @@ CREATE TABLE IF NOT EXISTS public.cilindros_trazabilidad (
 
 -- â”€â”€â”€ 5. PEDIDOS, DESPACHO EXPRESS Y PESAJE EN PUERTA â”€â”€â”€
 
--- 5.1 Pedidos de Gas (Web, MÃ³vil, WhatsApp)
+-- 5.1 Pedidos de Gas (Web, Móvil, WhatsApp)
 CREATE TABLE IF NOT EXISTS public.pedidos (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   codigo_ticket VARCHAR(30) UNIQUE NOT NULL, -- Ej: 'TK-2026-00412'
@@ -313,7 +313,7 @@ CREATE TABLE IF NOT EXISTS public.pedidos (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 5.2 Detalle de Ãtems del Pedido
+-- 5.2 Detalle de Ítems del Pedido
 CREATE TABLE IF NOT EXISTS public.pedido_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   pedido_id UUID NOT NULL REFERENCES public.pedidos(id) ON DELETE CASCADE,
@@ -326,7 +326,7 @@ CREATE TABLE IF NOT EXISTS public.pedido_items (
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 5.3 CertificaciÃ³n de Pesaje Digital en Puerta (IoT Balanza Bluetooth)
+-- 5.3 Certificación de Pesaje Digital en Puerta (IoT Balanza Bluetooth)
 CREATE TABLE IF NOT EXISTS public.pesajes_entrega (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   pedido_id UUID NOT NULL REFERENCES public.pedidos(id) ON DELETE CASCADE,
@@ -349,7 +349,7 @@ CREATE TABLE IF NOT EXISTS public.pesajes_entrega (
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 5.4 Comprobantes de Pago ElectrÃ³nicos (SUNAT)
+-- 5.4 Comprobantes de Pago Electrónicos (SUNAT)
 CREATE TABLE IF NOT EXISTS public.comprobantes_pago (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   pedido_id UUID NOT NULL REFERENCES public.pedidos(id) ON DELETE CASCADE,
@@ -370,7 +370,7 @@ CREATE TABLE IF NOT EXISTS public.comprobantes_pago (
 );
 
 
--- â”€â”€â”€ 6. B2B SOLICITUDES DE AFILIACIÃ“N (Landing Page Calculadora) â”€â”€â”€
+-- â”€â”€â”€ 6. B2B SOLICITUDES DE AFILIACIÓN (Landing Page Calculadora) â”€â”€â”€
 CREATE TABLE IF NOT EXISTS public.solicitudes_afiliacion (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   nombre_empresa VARCHAR(150) NOT NULL,
@@ -388,7 +388,7 @@ CREATE TABLE IF NOT EXISTS public.solicitudes_afiliacion (
 );
 
 
--- â”€â”€â”€ 7. ÃNDICES DE RENDIMIENTO (QUERIES FRECUENTES) â”€â”€â”€
+-- â”€â”€â”€ 7. ÍNDICES DE RENDIMIENTO (QUERIES FRECUENTES) â”€â”€â”€
 
 -- Trazabilidad y escaneo inmediato de QR (Prioridad 0 en menos de 50ms)
 CREATE INDEX IF NOT EXISTS idx_cilindros_qr ON public.cilindros(codigo_qr);
@@ -404,9 +404,9 @@ CREATE INDEX IF NOT EXISTS idx_telemetria_camion ON public.camiones_telemetria(c
 CREATE INDEX IF NOT EXISTS idx_camiones_empresa ON public.camiones_flota(empresa_id);
 
 
--- â”€â”€â”€ 8. TRIGGERS AUTOMÃTICOS & FUNCIONES â”€â”€â”€
+-- â”€â”€â”€ 8. TRIGGERS AUTOMÁTICOS & FUNCIONES â”€â”€â”€
 
--- 8.1 FunciÃ³n genÃ©rica para actualizar columna `updated_at`
+-- 8.1 Función genérica para actualizar columna `updated_at`
 CREATE OR REPLACE FUNCTION public.actualizar_timestamp_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -415,7 +415,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- AsignaciÃ³n de triggers de timestamp
+-- Asignación de triggers de timestamp
 DROP TRIGGER IF EXISTS trg_empresas_updated_at ON public.empresas_distribuidoras;
 CREATE TRIGGER trg_empresas_updated_at
 BEFORE UPDATE ON public.empresas_distribuidoras
@@ -464,7 +464,7 @@ AFTER INSERT ON auth.users
 FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
 
 
--- â”€â”€â”€ 9. ROW LEVEL SECURITY (RLS) & POLÃTICAS DE ACCESO â”€â”€â”€
+-- â”€â”€â”€ 9. ROW LEVEL SECURITY (RLS) & POLÍTICAS DE ACCESO â”€â”€â”€
 
 -- Habilitar RLS en todas las tablas
 ALTER TABLE public.empresas_distribuidoras ENABLE ROW LEVEL SECURITY;
@@ -481,20 +481,20 @@ ALTER TABLE public.pesajes_entrega ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comprobantes_pago ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.solicitudes_afiliacion ENABLE ROW LEVEL SECURITY;
 
--- 9.1 PolÃ­ticas PÃºblicas Transparentes (Lectura libre sin login para verificar QR del balÃ³n)
-CREATE POLICY "Lectura pÃºblica de pasaporte QR de cilindros"
+-- 9.1 Políticas Públicas Transparentes (Lectura libre sin login para verificar QR del balón)
+CREATE POLICY "Lectura pública de pasaporte QR de cilindros"
 ON public.cilindros FOR SELECT
 USING (true);
 
-CREATE POLICY "Lectura pÃºblica del historial de eventos de trazabilidad"
+CREATE POLICY "Lectura pública del historial de eventos de trazabilidad"
 ON public.cilindros_trazabilidad FOR SELECT
 USING (true);
 
-CREATE POLICY "Lectura pÃºblica del catÃ¡logo de productos"
+CREATE POLICY "Lectura pública del catálogo de productos"
 ON public.productos_catalogo FOR SELECT
 USING (true);
 
--- 9.2 PolÃ­ticas de Perfiles
+-- 9.2 Políticas de Perfiles
 CREATE POLICY "Lectura de perfiles de usuarios autenticados"
 ON public.perfiles FOR SELECT
 TO authenticated
@@ -505,7 +505,7 @@ ON public.perfiles FOR UPDATE
 TO authenticated
 USING (auth.uid() = id);
 
--- 9.3 PolÃ­ticas para Pedidos
+-- 9.3 Políticas para Pedidos
 CREATE POLICY "Cualquier persona puede crear un pedido express"
 ON public.pedidos FOR INSERT
 WITH CHECK (true);
@@ -531,12 +531,12 @@ CREATE POLICY "Ver items de pedidos autorizados"
 ON public.pedido_items FOR SELECT
 USING (true);
 
--- 9.4 Solicitudes B2B de AfiliaciÃ³n
-CREATE POLICY "Crear solicitud de afiliaciÃ³n pÃºblica"
+-- 9.4 Solicitudes B2B de Afiliación
+CREATE POLICY "Crear solicitud de afiliación pública"
 ON public.solicitudes_afiliacion FOR INSERT
 WITH CHECK (true);
 
-CREATE POLICY "Ver solicitudes de afiliaciÃ³n administradores"
+CREATE POLICY "Ver solicitudes de afiliación administradores"
 ON public.solicitudes_afiliacion FOR SELECT
 TO authenticated
 USING (
@@ -550,12 +550,12 @@ USING (
 
 -- â”€â”€â”€ 10. DATOS SEMILLA (SEED DATA REALISTA PARA PUNO) â”€â”€â”€
 
--- 10.1 CatÃ¡logo Oficial
+-- 10.1 Catálogo Oficial
 INSERT INTO public.productos_catalogo (capacidad, nombre_comercial, descripcion, dimensiones, tara_promedio_kg, peso_neto_gas_kg, precio_venta_pen)
 VALUES
-  ('5kg', 'BalÃ³n PortÃ¡til', 'Departamentos, campamentos, parrillas y espacios reducidos.', '38 cm alto Ã— 23 cm Ã¸', 6.20, 5.00, 28.50),
-  ('10kg', 'BalÃ³n Familiar', 'El mÃ¡s elegido para hogares familiares, cocinas y pequeÃ±os negocios.', '62 cm alto Ã— 30 cm Ã¸', 11.50, 10.00, 48.00),
-  ('45kg', 'BalÃ³n Industrial', 'Restaurantes, panaderÃ­as, hoteles y calderas de alta demanda.', '132 cm alto Ã— 38 cm Ã¸', 38.00, 45.00, 185.00)
+  ('5kg', 'Balón Portátil', 'Departamentos, campamentos, parrillas y espacios reducidos.', '38 cm alto × 23 cm ø', 6.20, 5.00, 28.50),
+  ('10kg', 'Balón Familiar', 'El más elegido para hogares familiares, cocinas y pequeños negocios.', '62 cm alto × 30 cm ø', 11.50, 10.00, 48.00),
+  ('45kg', 'Balón Industrial', 'Restaurantes, panaderías, hoteles y calderas de alta demanda.', '132 cm alto × 38 cm ø', 38.00, 45.00, 185.00)
 ON CONFLICT (capacidad) DO UPDATE
 SET
   precio_venta_pen = EXCLUDED.precio_venta_pen,
@@ -564,7 +564,7 @@ SET
 -- 10.2 Planta Envasadora en Puno
 INSERT INTO public.plantas_envasadoras (codigo_planta, nombre, ubicacion, supervisor_responsable, licencia_osinergmin)
 VALUES
-  ('PL-PUNO-01', 'Planta Envasadora Central Puno Â· BahÃ­a 04', 'Av. Sesquicentenario 1140, Puno', 'Ing. Carlos Morales Â· Lic. GLP-884', 'OSINERGMIN-GLP-2026-PUNO')
+  ('PL-PUNO-01', 'Planta Envasadora Central Puno · Bahía 04', 'Av. Sesquicentenario 1140, Puno', 'Ing. Carlos Morales · Lic. GLP-884', 'OSINERGMIN-GLP-2026-PUNO')
 ON CONFLICT (codigo_planta) DO NOTHING;
 
 -- 10.3 Empresa Distribuidora B2B
@@ -573,7 +573,7 @@ VALUES
   ('20608821941', 'DISTRIBUIDORA GAS DEL ALTIPLANO S.A.C.', 'SYSGAS Red Puno', 'Puno', 'Jr. Arequipa 520, Puno', '+51 951 667 696', 'contacto@sysgas.pe', 3500)
 ON CONFLICT (ruc) DO NOTHING;
 
--- 10.4 CamiÃ³n de Flota Demo
+-- 10.4 Camión de Flota Demo
 INSERT INTO public.camiones_flota (empresa_id, placa, numero_unidad, marca, capacidad_balones, estado_unidad, ultima_latitud, ultima_longitud)
 SELECT
   id,
@@ -588,8 +588,8 @@ FROM public.empresas_distribuidoras
 WHERE ruc = '20608821941'
 ON CONFLICT (placa) DO NOTHING;
 
--- 10.5 Cilindros de DemostraciÃ³n con CÃ³digos del Sistema (Coincidentes con la Demo del Frontend)
--- Cilindro 1: 'demo-001' (BalÃ³n Familiar 10 kg con trazabilidad completa)
+-- 10.5 Cilindros de Demostración con Códigos del Sistema (Coincidentes con la Demo del Frontend)
+-- Cilindro 1: 'demo-001' (Balón Familiar 10 kg con trazabilidad completa)
 INSERT INTO public.cilindros (
   codigo_qr,
   uuid_inmutable,
@@ -651,7 +651,7 @@ INSERT INTO public.cilindros (
   'ISO 9001:2015 / ISO 4706'
 ) ON CONFLICT (codigo_qr) DO NOTHING;
 
--- Cilindro 3: BalÃ³n Industrial 45 kg
+-- Cilindro 3: Balón Industrial 45 kg
 INSERT INTO public.cilindros (
   codigo_qr,
   uuid_inmutable,
@@ -679,15 +679,15 @@ INSERT INTO public.cilindros (
   '2024-06-10',
   timezone('utc'::text, now()) - interval '1 day',
   '2026-08-15',
-  'ISO 4706 / ASME SecciÃ³n VIII'
+  'ISO 4706 / ASME Sección VIII'
 ) ON CONFLICT (codigo_qr) DO NOTHING;
 
--- 10.6 Trazabilidad Inmutable para 'demo-001' (IdÃ©ntico a BalloonHistory.jsx)
+-- 10.6 Trazabilidad Inmutable para 'demo-001' (Idéntico a BalloonHistory.jsx)
 INSERT INTO public.cilindros_trazabilidad (cilindro_id, tipo_evento, descripcion, operador_nombre, planta_o_sede, icono_bootstrap, es_conforme, presion_prueba_bar, peso_registrado_kg, precinto_seguridad)
 SELECT
   id,
   'Llenado y Control de Tara',
-  'Carga computarizada de 10.00 kg netos de propano/butano. BÃ¡scula calibrada #B-04.',
+  'Carga computarizada de 10.00 kg netos de propano/butano. Báscula calibrada #B-04.',
   'Ing. Carlos Morales',
   'Planta Envasadora Central Puno',
   'bi-droplet-fill',
@@ -700,8 +700,8 @@ FROM public.cilindros WHERE codigo_qr = 'demo-001';
 INSERT INTO public.cilindros_trazabilidad (cilindro_id, tipo_evento, descripcion, operador_nombre, planta_o_sede, icono_bootstrap, es_conforme, presion_prueba_bar, peso_registrado_kg, precinto_seguridad)
 SELECT
   id,
-  'Prueba de PresiÃ³n HidrostÃ¡tica',
-  'PresiÃ³n aplicada de 14.7 bar durante 60 segundos. DeformaciÃ³n permanente: 0.00%. APROBADO.',
+  'Prueba de Presión Hidrostática',
+  'Presión aplicada de 14.7 bar durante 60 segundos. Deformación permanente: 0.00%. APROBADO.',
   'Inspector de Ensayos No Destructivos',
   'Laboratorio de Calidad Altiplano',
   'bi-speedometer2',
@@ -714,10 +714,10 @@ FROM public.cilindros WHERE codigo_qr = 'demo-001';
 INSERT INTO public.cilindros_trazabilidad (cilindro_id, tipo_evento, descripcion, operador_nombre, planta_o_sede, icono_bootstrap, es_conforme, presion_prueba_bar, peso_registrado_kg, precinto_seguridad)
 SELECT
   id,
-  'CertificaciÃ³n de Calidad ISO 4706',
-  'InspecciÃ³n de cordÃ³n de soldadura por ultrasonido. VÃ¡lvula de alivio calibrada a 24 bar.',
-  'Supervisor ISO: T. GÃ³mez Â· Acta #ISO-4706-9912',
-  'Organismo de AcreditaciÃ³n',
+  'Certificación de Calidad ISO 4706',
+  'Inspección de cordón de soldadura por ultrasonido. Válvula de alivio calibrada a 24 bar.',
+  'Supervisor ISO: T. Gómez · Acta #ISO-4706-9912',
+  'Organismo de Acreditación',
   'bi-patch-check-fill',
   true,
   NULL,
@@ -728,9 +728,9 @@ FROM public.cilindros WHERE codigo_qr = 'demo-001';
 INSERT INTO public.cilindros_trazabilidad (cilindro_id, tipo_evento, descripcion, operador_nombre, planta_o_sede, icono_bootstrap, es_conforme, presion_prueba_bar, peso_registrado_kg, precinto_seguridad)
 SELECT
   id,
-  'Despacho y Carga a VehÃ­culo',
-  'Salida de planta en camiÃ³n GLP-03 con precinto de seguridad #PR-7721.',
-  'Despachador en Ruta: J. PÃ©rez',
+  'Despacho y Carga a Vehículo',
+  'Salida de planta en camión GLP-03 con precinto de seguridad #PR-7721.',
+  'Despachador en Ruta: J. Pérez',
   'Patio de Carga Puno',
   'bi-truck',
   true,
@@ -742,8 +742,8 @@ FROM public.cilindros WHERE codigo_qr = 'demo-001';
 INSERT INTO public.cilindros_trazabilidad (cilindro_id, tipo_evento, descripcion, operador_nombre, planta_o_sede, icono_bootstrap, es_conforme, presion_prueba_bar, peso_registrado_kg, precinto_seguridad)
 SELECT
   id,
-  'TelemetrÃ­a en Vivo de AproximaciÃ³n',
-  'VehÃ­culo a 850 metros del domicilio de destino en Puno. Hora estimada de llegada: 14:35.',
+  'Telemetría en Vivo de Aproximación',
+  'Vehículo a 850 metros del domicilio de destino en Puno. Hora estimada de llegada: 14:35.',
   'Sensor GPS en tiempo real',
   'Ruta Puno Centro',
   'bi-geo-alt-fill',
@@ -773,7 +773,7 @@ INSERT INTO public.pedidos (
   'Carlos Mendoza Flores',
   '+51 951 667 696',
   'Puno',
-  'Jr. Deustua 428, Barrio PorteÃ±o',
+  'Jr. Deustua 428, Barrio Porteño',
   'A media cuadra del Lago Titicaca',
   -15.8389100,
   -70.0234000,
@@ -785,7 +785,7 @@ INSERT INTO public.pedidos (
 ) ON CONFLICT (codigo_ticket) DO NOTHING;
 
 -- === 202610300001_frontend.sql ===
--- Ejecutar DESPUÃ‰S del esquema SYSGAS proporcionado por el propietario.
+-- Ejecutar DESPUÉS del esquema SYSGAS proporcionado por el propietario.
 
 -- Los metadatos del registro son controlados por el usuario: nunca asignar roles desde ellos.
 create or replace function public.handle_new_auth_user()
@@ -808,7 +808,7 @@ drop policy if exists "editar_contacto_propio" on public.perfiles;
 create policy "editar_contacto_propio" on public.perfiles for update to authenticated
 using (id = auth.uid()) with check (id = auth.uid());
 
--- Un pedido y sus Ã­tems se crean en una transacciÃ³n con precio obtenido del catÃ¡logo.
+-- Un pedido y sus ítems se crean en una transacción con precio obtenido del catálogo.
 revoke insert on public.pedidos, public.pedido_items from anon, authenticated;
 create or replace function public.crear_pedido_web(
   p_nombre text, p_telefono text, p_direccion text, p_referencia text,
@@ -826,7 +826,7 @@ begin
     or length(p_telefono) > 20
     or p_telefono !~ '^\+?[0-9 ()-]{7,20}$'
     or length(coalesce(p_referencia, '')) > 500 then
-    raise exception 'Revisa el nombre, telÃ©fono y direcciÃ³n de entrega.';
+    raise exception 'Revisa el nombre, teléfono y dirección de entrega.';
   end if;
   select precio_venta_pen into v_precio from public.productos_catalogo
     where capacidad = p_capacidad and disponible_en_puno;
@@ -855,7 +855,7 @@ drop policy if exists "Ver items de pedidos autorizados" on public.pedido_items;
 create policy "Ver items de pedidos autorizados" on public.pedido_items for select to authenticated
 using (exists(select 1 from public.pedidos p where p.id = pedido_id));
 
--- Pasaporte pÃºblico: devuelve Ãºnicamente campos destinados al consumidor.
+-- Pasaporte público: devuelve únicamente campos destinados al consumidor.
 revoke select on public.cilindros, public.cilindros_trazabilidad from anon, authenticated;
 create or replace function public.pasaporte_publico(p_codigo text)
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -876,7 +876,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       jsonb_build_array(jsonb_build_object('norma', c.norma_tecnica_certificada,
         'descripcion', 'Norma registrada para este cilindro', 'codigoCert', c.codigo_qr,
         'estado', case when not c.aprobado_calidad then 'BLOQUEADO'
-          when c.fecha_proxima_recalificacion < current_date then 'RECALIFICACIÃ“N VENCIDA'
+          when c.fecha_proxima_recalificacion < current_date then 'RECALIFICACIÓN VENCIDA'
           else 'REGISTRADA' end)) end
   ) from public.cilindros c left join public.plantas_envasadoras p on p.id = c.planta_envasado_id
   where c.codigo_qr = p_codigo limit 1;
@@ -890,14 +890,14 @@ grant insert (nombre_empresa, representante_nombre, telefono, correo, ciudad, vo
   on public.solicitudes_afiliacion to anon, authenticated;
 
 -- === 202610300002_admin_afiliaciones.sql ===
--- Ejecutar en SQL Editor despuÃ©s de la migraciÃ³n 001 y del registro del administrador.
+-- Ejecutar en SQL Editor después de la migración 001 y del registro del administrador.
 
 alter table public.solicitudes_afiliacion
   add column if not exists empresa_id uuid references public.empresas_distribuidoras(id),
   add column if not exists revisado_por uuid references public.perfiles(id),
   add column if not exists revisado_at timestamptz;
 
--- La asignaciÃ³n inicial se ejecuta Ãºnicamente con privilegios de SQL Editor.
+-- La asignación inicial se ejecuta únicamente con privilegios de SQL Editor.
 do $$
 declare v_id uuid; v_correo text:=nullif(current_setting('sysgas.admin_email',true),'');
 begin
@@ -910,8 +910,8 @@ begin
 end;
 $$;
 
-drop policy if exists "Ver solicitudes de afiliaciÃ³n administradores" on public.solicitudes_afiliacion;
-create policy "Ver solicitudes de afiliaciÃ³n administradores" on public.solicitudes_afiliacion
+drop policy if exists "Ver solicitudes de afiliación administradores" on public.solicitudes_afiliacion;
+create policy "Ver solicitudes de afiliación administradores" on public.solicitudes_afiliacion
 for select to authenticated using (exists(select 1 from public.perfiles p
   where p.id=auth.uid() and p.activo and p.rol='super_admin'));
 grant select on public.solicitudes_afiliacion to authenticated;
@@ -927,7 +927,7 @@ begin
     raise exception using errcode='42501', message='Solo el administrador puede revisar afiliaciones.';
   end if;
   if p_estado is null or p_estado not in ('contactado','aprobada_activa','rechazada') then
-    raise exception using errcode='P0001', message='Selecciona un estado vÃ¡lido.';
+    raise exception using errcode='P0001', message='Selecciona un estado válido.';
   end if;
   if length(coalesce(p_notas,''))>2000 then raise exception using errcode='P0001', message='Las notas no pueden superar 2000 caracteres.'; end if;
   select * into s from public.solicitudes_afiliacion where id=p_solicitud for update;
@@ -937,14 +937,14 @@ begin
   end if;
   if p_estado='aprobada_activa' then
     if p_ruc is null or p_ruc !~ '^[0-9]{11}$' or length(trim(coalesce(p_direccion,''))) not between 5 and 500 then
-      raise exception using errcode='P0001', message='Para aprobar, completa un RUC de 11 dÃ­gitos y una direcciÃ³n vÃ¡lida.';
+      raise exception using errcode='P0001', message='Para aprobar, completa un RUC de 11 dígitos y una dirección válida.';
     end if;
     select p.id into v_usuario from public.perfiles p join auth.users u on u.id=p.id
       where lower(u.email)=lower(trim(s.correo)) and u.email_confirmed_at is not null
       and p.activo and p.rol='cliente_comun' and p.empresa_id is null for update of p;
     if v_usuario is null then raise exception using errcode='P0001', message='El solicitante debe tener una cuenta de cliente activa y confirmada con el mismo correo de la solicitud.'; end if;
     if exists(select 1 from public.empresas_distribuidoras where ruc=p_ruc) then
-      raise exception using errcode='P0001', message='Ese RUC ya estÃ¡ afiliado. Revisa la empresa existente.';
+      raise exception using errcode='P0001', message='Ese RUC ya está afiliado. Revisa la empresa existente.';
     end if;
     insert into public.empresas_distribuidoras(ruc,razon_social,nombre_comercial,ciudad,direccion,telefono_contacto,correo_contacto,volumen_estimado_mensual)
     values(p_ruc,s.nombre_empresa,s.nombre_empresa,s.ciudad,trim(p_direccion),s.telefono,s.correo,s.volumen_mensual_balones)
@@ -1000,7 +1000,7 @@ begin
     raise exception using errcode='P0001',message='Revisa el precio y el stock.';
   end if;
   perform 1 from public.empresas_distribuidoras where id=p_empresa and estado='activo';
-  if not found then raise exception using errcode='P0001',message='La empresa no estÃ¡ activa.'; end if;
+  if not found then raise exception using errcode='P0001',message='La empresa no está activa.'; end if;
   insert into public.inventario_empresa(empresa_id,capacidad,precio_pen,stock,activo)
     values(p_empresa,p_capacidad,p_precio,p_stock,p_activo)
     on conflict(empresa_id,capacidad) do update set precio_pen=excluded.precio_pen,stock=excluded.stock,activo=excluded.activo,updated_at=now();
@@ -1018,16 +1018,16 @@ begin
   if p_nombre is null or length(trim(p_nombre)) not between 2 and 120 or p_telefono is null
     or length(p_telefono)>20 or p_telefono !~ '^\+?[0-9 ()-]{7,20}$' or p_direccion is null
     or length(trim(p_direccion)) not between 5 and 500 or length(coalesce(p_referencia,''))>500 then
-    raise exception using errcode='P0001',message='Revisa el nombre, telÃ©fono y direcciÃ³n de entrega.';
+    raise exception using errcode='P0001',message='Revisa el nombre, teléfono y dirección de entrega.';
   end if;
   perform 1 from public.empresas_distribuidoras where id=p_empresa and estado='activo' for share;
   if not found then raise exception using errcode='P0001',message='Selecciona una distribuidora activa.'; end if;
-  -- La actualizaciÃ³n bloquea el inventario: dos pedidos no pueden vender la Ãºltima unidad.
+  -- La actualización bloquea el inventario: dos pedidos no pueden vender la última unidad.
   update public.inventario_empresa set stock=stock-1,updated_at=now()
     where empresa_id=p_empresa and capacidad=p_capacidad and activo and stock>0 returning precio_pen into v_precio;
-  if v_precio is null then raise exception using errcode='P0001',message='El producto se agotÃ³. Actualiza las opciones.'; end if;
+  if v_precio is null then raise exception using errcode='P0001',message='El producto se agotó. Actualiza las opciones.'; end if;
   select id into v_cliente from public.perfiles where id=auth.uid() and activo;
-  if auth.uid() is not null and v_cliente is null then raise exception using errcode='42501',message='Tu cuenta no estÃ¡ activa.'; end if;
+  if auth.uid() is not null and v_cliente is null then raise exception using errcode='42501',message='Tu cuenta no está activa.'; end if;
   insert into public.pedidos(codigo_ticket,cliente_id,empresa_id,nombre_destinatario,telefono_contacto,direccion_entrega,referencia_direccion,total_pedido_pen,stock_reservado)
     values(v_ticket,v_cliente,p_empresa,trim(p_nombre),trim(p_telefono),trim(p_direccion),p_referencia,v_precio,true) returning id into v_id;
   insert into public.pedido_items(pedido_id,capacidad,cantidad,precio_unitario_pen,subtotal_pen) values(v_id,p_capacidad,1,v_precio,v_precio);
@@ -1052,11 +1052,11 @@ begin
     or (o.estado='asignado_chofer' and p_estado='en_camino')
     or (o.estado='en_camino' and p_estado='en_puerta_pesaje')
     or (o.estado='en_puerta_pesaje' and p_estado='entregado')) then
-    raise exception using errcode='P0001',message='Ese cambio de estado no estÃ¡ permitido.';
+    raise exception using errcode='P0001',message='Ese cambio de estado no está permitido.';
   end if;
   -- Solo los pedidos nuevos (con inventario reservado) se gestionan en este flujo.
   if not o.stock_reservado then
-    raise exception using errcode='P0001',message='Pedido anterior al control de inventario: requiere revisiÃ³n manual.';
+    raise exception using errcode='P0001',message='Pedido anterior al control de inventario: requiere revisión manual.';
   end if;
   if p_estado='cancelado' then
     for item in select capacidad,sum(cantidad) cantidad from public.pedido_items where pedido_id=o.id group by capacidad loop
@@ -1068,7 +1068,7 @@ end;
 $$;
 revoke all on function public.cambiar_estado_pedido(uuid,public.estado_pedido) from public;
 grant execute on function public.cambiar_estado_pedido(uuid,public.estado_pedido) to authenticated;
--- Solo el superadministrador necesita listar empresas para elegir cuÃ¡l gestionar.
+-- Solo el superadministrador necesita listar empresas para elegir cuál gestionar.
 drop policy if exists "administrador_lista_empresas" on public.empresas_distribuidoras;
 create policy "administrador_lista_empresas" on public.empresas_distribuidoras for select to authenticated
 using(exists(select 1 from public.perfiles where id=auth.uid() and activo and (rol='super_admin' or empresa_id=empresas_distribuidoras.id)));
@@ -1121,7 +1121,7 @@ $$;
 create or replace function public.exigir_operacion(p_empresa uuid) returns void language plpgsql stable security definer set search_path='' as $$
 begin
  if not public.puede_gestionar(p_empresa) then raise exception using errcode='42501',message='No tienes permiso para gestionar esta empresa.'; end if;
- if not public.es_superadmin() and not public.membresia_activa(p_empresa) then raise exception using errcode='P0001',message='La membresÃ­a no estÃ¡ vigente. Revisa MembresÃ­a.'; end if;
+ if not public.es_superadmin() and not public.membresia_activa(p_empresa) then raise exception using errcode='P0001',message='La membresía no está vigente. Revisa Membresía.'; end if;
 end; $$;
 
 alter table public.planes_suscripcion enable row level security;
@@ -1138,7 +1138,7 @@ drop policy if exists pagos_membresia_lectura on public.pagos_membresia;
 create policy pagos_membresia_lectura on public.pagos_membresia for select to authenticated using(public.puede_gestionar(empresa_id));
 drop policy if exists invitaciones_lectura on public.invitaciones_personal;
 create policy invitaciones_lectura on public.invitaciones_personal for select to authenticated using(public.puede_gestionar(empresa_id) or exists(select 1 from auth.users u where u.id=auth.uid() and lower(u.email)=correo));
--- La comparaciÃ³n de correo se hace en una funciÃ³n para no otorgar SELECT sobre auth.users.
+-- La comparación de correo se hace en una función para no otorgar SELECT sobre auth.users.
 create or replace function public.mi_correo() returns text language sql stable security definer set search_path='' as $$ select lower(email) from auth.users where id=auth.uid() and email_confirmed_at is not null; $$;
 drop policy invitaciones_lectura on public.invitaciones_personal;
 create policy invitaciones_lectura on public.invitaciones_personal for select to authenticated using(public.puede_gestionar(empresa_id) or correo=public.mi_correo());
@@ -1159,7 +1159,7 @@ begin
   v_empresa:=(p_datos->>'empresa_id')::uuid;
   if not public.puede_gestionar(v_empresa) then raise exception using errcode='42501',message='Empresa no autorizada.'; end if;
   select * into plan from public.planes_suscripcion where id=(p_datos->>'plan_id')::uuid and activo;
-  if not found then raise exception using errcode='P0001',message='El plan no estÃ¡ disponible.'; end if;
+  if not found then raise exception using errcode='P0001',message='El plan no está disponible.'; end if;
   insert into public.pagos_membresia(empresa_id,plan_id,importe_pen,referencia,dias) values(v_empresa,plan.id,plan.precio_pen,trim(p_datos->>'referencia'),plan.dias) returning id into v_id;
  elsif p_accion in ('verificar','rechazar') then
   if not public.es_superadmin() then raise exception using errcode='42501',message='Solo SYSGAS verifica pagos.'; end if;
@@ -1177,8 +1177,8 @@ begin
   if not public.es_superadmin() then raise exception using errcode='42501',message='Solo SYSGAS gestiona suscripciones.'; end if;
   v_empresa:=(p_datos->>'empresa_id')::uuid; v_id:=v_empresa;
   update public.suscripciones_empresas set estado=case when p_accion='suspender' then 'suspendida' else 'activa' end,updated_at=now() where empresa_id=v_empresa;
-  if not found then raise exception using errcode='P0001',message='Esta empresa aÃºn no tiene suscripciÃ³n.'; end if;
- else raise exception using errcode='P0001',message='AcciÃ³n no vÃ¡lida.';
+  if not found then raise exception using errcode='P0001',message='Esta empresa aún no tiene suscripción.'; end if;
+ else raise exception using errcode='P0001',message='Acción no válida.';
  end if;
  insert into public.auditoria_operaciones(empresa_id,usuario_id,operacion,entidad_id) values(v_empresa,auth.uid(),'membresia_'||p_accion,v_id);
  return v_id;
@@ -1190,9 +1190,9 @@ declare v_id uuid; invitacion public.invitaciones_personal; v_perfil public.perf
 begin
  if p_accion='aceptar' then
   select * into invitacion from public.invitaciones_personal where empresa_id=p_empresa and correo=public.mi_correo() and estado='pendiente' for update;
-  if not found or not public.membresia_activa(p_empresa) then raise exception using errcode='P0001',message='No hay una invitaciÃ³n activa para tu correo o la empresa no tiene membresÃ­a.'; end if;
+  if not found or not public.membresia_activa(p_empresa) then raise exception using errcode='P0001',message='No hay una invitación activa para tu correo o la empresa no tiene membresía.'; end if;
   select * into v_perfil from public.perfiles where id=auth.uid() for update;
-  if not found or not v_perfil.activo or v_perfil.rol<>'cliente_comun' or v_perfil.empresa_id is not null then raise exception using errcode='P0001',message='Tu cuenta ya tiene un rol empresarial o estÃ¡ desactivada.'; end if;
+  if not found or not v_perfil.activo or v_perfil.rol<>'cliente_comun' or v_perfil.empresa_id is not null then raise exception using errcode='P0001',message='Tu cuenta ya tiene un rol empresarial o está desactivada.'; end if;
   update public.perfiles set empresa_id=p_empresa,rol=case when invitacion.cargo='motorizado' then 'chofer_repartidor'::public.rol_usuario else 'planta_operador'::public.rol_usuario end where id=auth.uid();
   update public.invitaciones_personal set estado='aceptada',usuario_id=auth.uid() where id=invitacion.id;
  else
@@ -1205,7 +1205,7 @@ begin
   elsif p_accion in ('desactivar','activar') then
    update public.perfiles set activo=(p_accion='activar') where id=p_usuario and empresa_id=p_empresa and rol in ('chofer_repartidor','planta_operador');
    if not found then raise exception using errcode='P0001',message='Trabajador no encontrado en esta empresa.'; end if;
-  else raise exception using errcode='P0001',message='AcciÃ³n no vÃ¡lida.';
+  else raise exception using errcode='P0001',message='Acción no válida.';
   end if;
  end if;
  insert into public.auditoria_operaciones(empresa_id,usuario_id,operacion,entidad_id) values(p_empresa,auth.uid(),'personal_'||p_accion,p_usuario);
@@ -1218,13 +1218,13 @@ begin
  return query select p.id,(p.nombres||' '||p.apellidos)::text,p.correo::text,p.rol::text,p.activo from public.perfiles p where p.empresa_id=p_empresa and p.rol in ('chofer_repartidor','planta_operador') order by p.nombres;
 end; $$;
 
--- La suspensiÃ³n conserva historial y lectura, pero bloquea nueva operaciÃ³n comercial.
+-- La suspensión conserva historial y lectura, pero bloquea nueva operación comercial.
 create or replace function public.validar_membresia_operacion() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if tg_table_name='pedidos' and tg_op='INSERT' then
-  if not public.membresia_activa(new.empresa_id) then raise exception using errcode='P0001',message='Esta distribuidora no tiene una membresÃ­a vigente.'; end if;
+  if not public.membresia_activa(new.empresa_id) then raise exception using errcode='P0001',message='Esta distribuidora no tiene una membresía vigente.'; end if;
  elsif not public.es_superadmin() and not public.membresia_activa(new.empresa_id) then
-  raise exception using errcode='P0001',message='La membresÃ­a no estÃ¡ vigente. No se puede modificar la operaciÃ³n.';
+  raise exception using errcode='P0001',message='La membresía no está vigente. No se puede modificar la operación.';
  end if;
  return new;
 end; $$;
@@ -1245,7 +1245,7 @@ revoke all on function public.gestion_membresia(text,jsonb),public.gestion_perso
 grant execute on function public.gestion_membresia(text,jsonb),public.gestion_personal(text,uuid,text,text,uuid),public.listar_personal(uuid) to authenticated;
 revoke all on function public.es_superadmin(),public.puede_gestionar(uuid),public.mi_correo(),public.exigir_operacion(uuid) from public;
 grant execute on function public.es_superadmin(),public.puede_gestionar(uuid),public.mi_correo() to authenticated;
--- membresia_activa expone solo un booleano, usado por el catÃ¡logo pÃºblico.
+-- membresia_activa expone solo un booleano, usado por el catálogo público.
 revoke all on function public.membresia_activa(uuid) from public;
 grant execute on function public.membresia_activa(uuid) to anon,authenticated;
 
@@ -1329,12 +1329,12 @@ drop policy if exists "Los clientes ven sus propios pedidos" on public.pedidos;
 create policy "Los clientes ven sus propios pedidos" on public.pedidos for select to authenticated using(
  exists(select 1 from public.perfiles p where p.id=auth.uid() and p.activo and
  (pedidos.cliente_id=p.id or public.puede_gestionar(pedidos.empresa_id) or (pedidos.chofer_id=p.id and p.empresa_id=pedidos.empresa_id and p.rol='chofer_repartidor'))));
-drop policy if exists "Lectura pÃºblica de pasaporte QR de cilindros" on public.cilindros;
+drop policy if exists "Lectura pública de pasaporte QR de cilindros" on public.cilindros;
 drop policy if exists cilindros_empresa on public.cilindros;
 create policy cilindros_empresa on public.cilindros for select to authenticated using(public.puede_gestionar(empresa_duena_id) or exists(
  select 1 from public.detalle_cargas_balones d join public.viajes_flota v on v.id=d.viaje_id where d.cilindro_id=cilindros.id and v.operador_id=auth.uid() and public.pertenece_empresa(v.empresa_id)) or exists(
  select 1 from public.pedido_items i join public.pedidos p on p.id=i.pedido_id where i.cilindro_asignado_id=cilindros.id and p.chofer_id=auth.uid() and p.estado in ('asignado_chofer','en_camino','en_puerta_pesaje') and public.pertenece_empresa(p.empresa_id)));
-drop policy if exists "Lectura pÃºblica del historial de eventos de trazabilidad" on public.cilindros_trazabilidad;
+drop policy if exists "Lectura pública del historial de eventos de trazabilidad" on public.cilindros_trazabilidad;
 drop policy if exists trazabilidad_empresa on public.cilindros_trazabilidad;
 create policy trazabilidad_empresa on public.cilindros_trazabilidad for select to authenticated using(exists(select 1 from public.cilindros c where c.id=cilindro_id));
 grant select on public.vehiculos_reparto,public.camiones_flota,public.viajes_flota,public.detalle_cargas_balones,public.entregas_domiciliarias,public.ubicaciones_repartidores,public.incidencias,public.movimientos_inventario,public.cilindros,public.cilindros_trazabilidad to authenticated;
@@ -1345,33 +1345,33 @@ declare v_id uuid; o public.pedidos; c public.cilindros; vac public.cilindros; v
 begin
  select * into perfil from public.perfiles where id=auth.uid() and activo;
  if not found or not public.pertenece_empresa(p_empresa) or not public.membresia_activa(p_empresa) then
-  raise exception using errcode='42501',message='Empresa no autorizada o membresÃ­a vencida.';
+  raise exception using errcode='42501',message='Empresa no autorizada o membresía vencida.';
  end if;
  if p_accion in ('moto','camion','cilindro','viaje','asignar','resolver') then perform public.exigir_operacion(p_empresa); end if;
  if p_accion in ('moto','camion') and length(trim(coalesce(p_datos->>'placa',''))) not between 5 and 10 then raise exception using errcode='P0001',message='La placa debe tener entre 5 y 10 caracteres.'; end if;
- if p_accion='camion' and ((p_datos->>'capacidad') is null or (p_datos->>'capacidad')::integer not between 1 and 10000) then raise exception using errcode='P0001',message='La capacidad del camiÃ³n debe estar entre 1 y 10000 balones.'; end if;
+ if p_accion='camion' and ((p_datos->>'capacidad') is null or (p_datos->>'capacidad')::integer not between 1 and 10000) then raise exception using errcode='P0001',message='La capacidad del camión debe estar entre 1 y 10000 balones.'; end if;
  if p_accion='moto' then
   insert into public.vehiculos_reparto(empresa_id,placa,descripcion) values(p_empresa,upper(trim(p_datos->>'placa')),trim(p_datos->>'descripcion')) returning id into v_id;
  elsif p_accion='camion' then
   insert into public.camiones_flota(empresa_id,placa,numero_unidad,capacidad_balones) values(p_empresa,upper(trim(p_datos->>'placa')),trim(p_datos->>'unidad'),(p_datos->>'capacidad')::integer) returning id into v_id;
  elsif p_accion='cilindro' then
   codigo:=trim(p_datos->>'codigo');
-  if codigo is null or codigo !~ '^[A-Za-z0-9_-]{3,60}$' or p_datos->>'tara' is null or (p_datos->>'tara')::numeric::text in ('NaN','Infinity','-Infinity') or (p_datos->>'tara')::numeric<=0 or length(trim(coalesce(p_datos->>'serie',''))) not between 1 and 60 then raise exception using errcode='P0001',message='CÃ³digo o tara invÃ¡lidos.'; end if;
+  if codigo is null or codigo !~ '^[A-Za-z0-9_-]{3,60}$' or p_datos->>'tara' is null or (p_datos->>'tara')::numeric::text in ('NaN','Infinity','-Infinity') or (p_datos->>'tara')::numeric<=0 or length(trim(coalesce(p_datos->>'serie',''))) not between 1 and 60 then raise exception using errcode='P0001',message='Código o tara inválidos.'; end if;
   insert into public.cilindros(codigo_qr,uuid_inmutable,numero_serie_fabricacion,capacidad,empresa_duena_id,tara_calibrada_kg,estado,aprobado_calidad)
    values(codigo,gen_random_uuid()::text,trim(p_datos->>'serie'),(p_datos->>'capacidad')::public.capacidad_cilindro,p_empresa,(p_datos->>'tara')::numeric,'en_mantenimiento',false) returning id into v_id;
-  insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre,es_conforme) values(v_id,'Registro inicial','Cilindro registrado; pendiente de inspecciÃ³n.',perfil.nombres,false);
+  insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre,es_conforme) values(v_id,'Registro inicial','Cilindro registrado; pendiente de inspección.',perfil.nombres,false);
  elsif p_accion='inspeccionar' then
   perform public.exigir_operacion(p_empresa);
   select * into c from public.cilindros where codigo_qr=p_datos->>'codigo' and empresa_duena_id=p_empresa for update;
-  if not found or c.estado not in ('en_mantenimiento','en_planta','recuperado_vacio') then raise exception using errcode='P0001',message='Cilindro no disponible para inspecciÃ³n.'; end if;
+  if not found or c.estado not in ('en_mantenimiento','en_planta','recuperado_vacio') then raise exception using errcode='P0001',message='Cilindro no disponible para inspección.'; end if;
   if (p_datos->>'aprobado')::boolean then
    update public.cilindros set aprobado_calidad=true,estado='en_planta',motivo_bloqueo=null where id=c.id;
   else update public.cilindros set aprobado_calidad=false,estado='en_mantenimiento',motivo_bloqueo=p_datos->>'detalle' where id=c.id; end if;
-  insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre,es_conforme) values(c.id,'InspecciÃ³n',p_datos->>'detalle',perfil.nombres,(p_datos->>'aprobado')::boolean); v_id:=c.id;
+  insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre,es_conforme) values(c.id,'Inspección',p_datos->>'detalle',perfil.nombres,(p_datos->>'aprobado')::boolean); v_id:=c.id;
  elsif p_accion='llenar' then
   perform public.exigir_operacion(p_empresa);
   select * into c from public.cilindros where codigo_qr=p_datos->>'codigo' and empresa_duena_id=p_empresa for update;
-  if not found or c.estado<>'en_planta' or not c.aprobado_calidad then raise exception using errcode='P0001',message='El cilindro requiere inspecciÃ³n aprobada antes de llenar.'; end if;
+  if not found or c.estado<>'en_planta' or not c.aprobado_calidad then raise exception using errcode='P0001',message='El cilindro requiere inspección aprobada antes de llenar.'; end if;
   if p_datos->>'peso' is null or (p_datos->>'peso')::numeric::text in ('NaN','Infinity','-Infinity') or abs((p_datos->>'peso')::numeric-c.tara_calibrada_kg-replace(c.capacidad::text,'kg','')::numeric)>0.05 then raise exception using errcode='P0001',message='El peso neto debe corresponder a la capacidad, con tolerancia de 0.05 kg.'; end if;
   update public.cilindros set estado='en_almacen',peso_bruto_actual_kg=(p_datos->>'peso')::numeric,fecha_ultimo_envasado=now() where id=c.id;
   update public.inventario_empresa set stock=stock+1,updated_at=now() where empresa_id=p_empresa and capacidad=c.capacidad;
@@ -1379,24 +1379,24 @@ begin
   insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre,peso_registrado_kg) values(c.id,'Llenado','Llenado y pesaje registrados.',perfil.nombres,(p_datos->>'peso')::numeric); v_id:=c.id;
  elsif p_accion='viaje' then
   if not exists(select 1 from public.camiones_flota where id=(p_datos->>'camion_id')::uuid and empresa_id=p_empresa and activo) or
-   not exists(select 1 from public.perfiles where id=(p_datos->>'operador_id')::uuid and empresa_id=p_empresa and activo and rol='planta_operador') then raise exception using errcode='P0001',message='CamiÃ³n u operador no autorizado.'; end if;
+   not exists(select 1 from public.perfiles where id=(p_datos->>'operador_id')::uuid and empresa_id=p_empresa and activo and rol='planta_operador') then raise exception using errcode='P0001',message='Camión u operador no autorizado.'; end if;
   if length(trim(coalesce(p_datos->>'origen','')))<3 or length(trim(coalesce(p_datos->>'destino','')))<3 then raise exception using errcode='P0001',message='Completa origen y destino.'; end if;
-  if p_datos->>'esperados' is null or (p_datos->>'esperados')::integer<1 or (p_datos->>'esperados')::integer>(select capacidad_balones from public.camiones_flota where id=(p_datos->>'camion_id')::uuid) then raise exception using errcode='P0001',message='La cantidad esperada debe ser positiva y respetar la capacidad del camiÃ³n.'; end if;
+  if p_datos->>'esperados' is null or (p_datos->>'esperados')::integer<1 or (p_datos->>'esperados')::integer>(select capacidad_balones from public.camiones_flota where id=(p_datos->>'camion_id')::uuid) then raise exception using errcode='P0001',message='La cantidad esperada debe ser positiva y respetar la capacidad del camión.'; end if;
   insert into public.viajes_flota(empresa_id,camion_id,operador_id,origen,destino,cantidad_esperada) values(p_empresa,(p_datos->>'camion_id')::uuid,(p_datos->>'operador_id')::uuid,p_datos->>'origen',p_datos->>'destino',(p_datos->>'esperados')::integer) returning id into v_id;
  elsif p_accion in ('cargar','recibir') then
   select * into v from public.viajes_flota where id=(p_datos->>'viaje_id')::uuid and empresa_id=p_empresa for update;
   if not found or not (public.puede_gestionar(p_empresa) or v.operador_id=auth.uid()) then raise exception using errcode='42501',message='Viaje no autorizado.'; end if;
-  if jsonb_typeof(p_datos->'codigos')<>'array' or jsonb_array_length(p_datos->'codigos') not between 1 and 500 then raise exception using errcode='P0001',message='Registra entre 1 y 500 cÃ³digos.'; end if;
-  if (select count(*)<>count(distinct value) from jsonb_array_elements_text(p_datos->'codigos')) then raise exception using errcode='P0001',message='La lista contiene cÃ³digos repetidos.'; end if;
-  if (p_accion='cargar' and v.estado<>'preparacion') or (p_accion='recibir' and v.estado<>'en_transito') then raise exception using errcode='P0001',message='El estado del viaje no permite esta operaciÃ³n.'; end if;
-  if p_accion='cargar' and jsonb_array_length(p_datos->'codigos')>(select capacidad_balones from public.camiones_flota where id=v.camion_id) then raise exception using errcode='P0001',message='La carga supera la capacidad del camiÃ³n.'; end if;
+  if jsonb_typeof(p_datos->'codigos')<>'array' or jsonb_array_length(p_datos->'codigos') not between 1 and 500 then raise exception using errcode='P0001',message='Registra entre 1 y 500 códigos.'; end if;
+  if (select count(*)<>count(distinct value) from jsonb_array_elements_text(p_datos->'codigos')) then raise exception using errcode='P0001',message='La lista contiene códigos repetidos.'; end if;
+  if (p_accion='cargar' and v.estado<>'preparacion') or (p_accion='recibir' and v.estado<>'en_transito') then raise exception using errcode='P0001',message='El estado del viaje no permite esta operación.'; end if;
+  if p_accion='cargar' and jsonb_array_length(p_datos->'codigos')>(select capacidad_balones from public.camiones_flota where id=v.camion_id) then raise exception using errcode='P0001',message='La carga supera la capacidad del camión.'; end if;
   if p_accion='cargar' and v.cantidad_esperada<>jsonb_array_length(p_datos->'codigos') then
-   if length(trim(coalesce(p_datos->>'diferencia','')))<5 then raise exception using errcode='P0001',message='La cantidad escaneada difiere de la esperada. Registra la justificaciÃ³n.'; end if;
+   if length(trim(coalesce(p_datos->>'diferencia','')))<5 then raise exception using errcode='P0001',message='La cantidad escaneada difiere de la esperada. Registra la justificación.'; end if;
    insert into public.incidencias(empresa_id,responsable_id,descripcion) values(p_empresa,auth.uid(),'Diferencia de carga: esperados '||v.cantidad_esperada||', registrados '||jsonb_array_length(p_datos->'codigos')||'. '||(p_datos->>'diferencia'));
   end if;
   for code in select value from jsonb_array_elements_text(p_datos->'codigos') order by value loop
    select * into c from public.cilindros where codigo_qr=code and empresa_duena_id=p_empresa for update;
-   if not found then raise exception using errcode='P0001',message='CÃ³digo no pertenece a la empresa: '||code; end if;
+   if not found then raise exception using errcode='P0001',message='Código no pertenece a la empresa: '||code; end if;
    if p_accion='cargar' then
     if c.estado not in ('en_almacen','recuperado_vacio') or (c.estado='en_almacen' and not c.aprobado_calidad) then raise exception using errcode='P0001',message='Cilindro no disponible: '||code; end if;
     insert into public.detalle_cargas_balones(viaje_id,cilindro_id,lleno) values(v.id,c.id,c.estado='en_almacen');
@@ -1412,16 +1412,16 @@ begin
     update public.cilindros set estado=case when item.lleno then 'en_almacen'::public.estado_cilindro else 'recuperado_vacio'::public.estado_cilindro end,camion_actual_id=null where id=c.id;
     if item.lleno then update public.inventario_empresa set stock=stock+1,updated_at=now() where empresa_id=p_empresa and capacidad=c.capacidad; end if;
    end if;
-   insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre) values(c.id,case when p_accion='cargar' then 'Carga masiva' else 'RecepciÃ³n de carga' end,v.origen||' â†’ '||v.destino,perfil.nombres);
+   insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre) values(c.id,case when p_accion='cargar' then 'Carga masiva' else 'Recepción de carga' end,v.origen||' â†’ '||v.destino,perfil.nombres);
   end loop;
   if p_accion='cargar' then update public.viajes_flota set estado='en_transito',salida_at=now() where id=v.id;
   elsif not exists(select 1 from public.detalle_cargas_balones where viaje_id=v.id and recibido_at is null) then update public.viajes_flota set estado='recibido',llegada_at=now() where id=v.id; end if;
   v_id:=v.id;
  elsif p_accion='asignar' then
   select * into o from public.pedidos where id=(p_datos->>'pedido_id')::uuid and empresa_id=p_empresa for update;
-  if not found or o.estado not in ('pendiente','asignado_chofer') or not o.stock_reservado then raise exception using errcode='P0001',message='Pedido no disponible para asignaciÃ³n.'; end if;
+  if not found or o.estado not in ('pendiente','asignado_chofer') or not o.stock_reservado then raise exception using errcode='P0001',message='Pedido no disponible para asignación.'; end if;
   if not exists(select 1 from public.perfiles where id=(p_datos->>'chofer_id')::uuid and empresa_id=p_empresa and activo and rol='chofer_repartidor') then raise exception using errcode='P0001',message='El motorizado debe pertenecer a tu empresa.'; end if;
-  if not exists(select 1 from public.vehiculos_reparto where id=(p_datos->>'vehiculo_id')::uuid and empresa_id=p_empresa and activo) then raise exception using errcode='P0001',message='VehÃ­culo no autorizado.'; end if;
+  if not exists(select 1 from public.vehiculos_reparto where id=(p_datos->>'vehiculo_id')::uuid and empresa_id=p_empresa and activo) then raise exception using errcode='P0001',message='Vehículo no autorizado.'; end if;
   select * into c from public.cilindros where codigo_qr=p_datos->>'codigo' and empresa_duena_id=p_empresa for update;
   if not found or not c.aprobado_calidad or c.estado<>'en_almacen' or not exists(select 1 from public.pedido_items where pedido_id=o.id and capacidad=c.capacidad) then raise exception using errcode='P0001',message='Cilindro no disponible o capacidad incorrecta.'; end if;
   -- En este flujo cada pedido web contiene una sola unidad.
@@ -1436,12 +1436,12 @@ begin
   select * into o from public.pedidos where id=(p_datos->>'pedido_id')::uuid and empresa_id=p_empresa for update;
   if not found or o.estado<>'en_puerta_pesaje' or not (public.puede_gestionar(p_empresa) or o.chofer_id=auth.uid()) then raise exception using errcode='42501',message='Pedido no autorizado para entrega.'; end if;
   select * into c from public.cilindros where codigo_qr=p_datos->>'codigo' and empresa_duena_id=p_empresa for update;
-  if not found or not c.aprobado_calidad or c.estado<>'en_ruta_entrega' or not exists(select 1 from public.pedido_items where pedido_id=o.id and cilindro_asignado_id=c.id) then raise exception using errcode='P0001',message='El cÃ³digo no corresponde al balÃ³n asignado.'; end if;
+  if not found or not c.aprobado_calidad or c.estado<>'en_ruta_entrega' or not exists(select 1 from public.pedido_items where pedido_id=o.id and cilindro_asignado_id=c.id) then raise exception using errcode='P0001',message='El código no corresponde al balón asignado.'; end if;
   if nullif(trim(p_datos->>'vacio'),'') is not null then
    select * into vac from public.cilindros where codigo_qr=trim(p_datos->>'vacio') and empresa_duena_id=p_empresa for update;
-   if not found or vac.id=c.id or vac.estado<>'entregado_cliente' or (vac.cliente_actual_id is not null and vac.cliente_actual_id is distinct from o.cliente_id) then raise exception using errcode='P0001',message='El balÃ³n vacÃ­o no corresponde a este cliente.'; end if;
+   if not found or vac.id=c.id or vac.estado<>'entregado_cliente' or (vac.cliente_actual_id is not null and vac.cliente_actual_id is distinct from o.cliente_id) then raise exception using errcode='P0001',message='El balón vacío no corresponde a este cliente.'; end if;
    update public.cilindros set estado='recuperado_vacio',cliente_actual_id=null where id=vac.id;
-   insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre) values(vac.id,'RecuperaciÃ³n de vacÃ­o','DevoluciÃ³n registrada.',perfil.nombres);
+   insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre) values(vac.id,'Recuperación de vacío','Devolución registrada.',perfil.nombres);
   end if;
   if nullif(trim(p_datos->>'balanza'),'') is null or p_datos->>'peso' is null
    or (p_datos->>'peso')::numeric::text in ('NaN','Infinity','-Infinity')
@@ -1452,7 +1452,7 @@ begin
     values(o.id,c.id,vac.id,o.chofer_id,trim(p_datos->>'balanza'),(p_datos->>'peso')::numeric,c.tara_calibrada_kg,(p_datos->>'peso')::numeric-c.tara_calibrada_kg,true);
   insert into public.entregas_domiciliarias(pedido_id,cilindro_id,vacio_id,responsable_id) values(o.id,c.id,vac.id,auth.uid());
   update public.cilindros set estado='entregado_cliente',cliente_actual_id=o.cliente_id where id=c.id;
-  insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre) values(c.id,'Entrega a cliente','Entrega confirmada mediante cÃ³digo del cilindro.',perfil.nombres);
+  insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre) values(c.id,'Entrega a cliente','Entrega confirmada mediante código del cilindro.',perfil.nombres);
   update public.pedidos set estado='entregado',fecha_hora_entrega=now() where id=o.id;
   delete from public.ubicaciones_repartidores where pedido_id=o.id;
   if o.cliente_id is not null then insert into public.notificaciones(usuario_id,titulo) values(o.cliente_id,'Pedido entregado: '||o.codigo_ticket); end if; v_id:=o.id;
@@ -1464,7 +1464,7 @@ begin
   perform public.exigir_operacion(p_empresa);
   update public.pedidos set estado_pago='completado',metodo_pago=(p_datos->>'metodo')::public.metodo_pago where id=(p_datos->>'pedido_id')::uuid and empresa_id=p_empresa and estado='entregado' and estado_pago='pendiente' returning id into v_id;
   if v_id is null then raise exception using errcode='P0001',message='Solo se registran cobros pendientes de pedidos entregados.'; end if;
- else raise exception using errcode='P0001',message='OperaciÃ³n no vÃ¡lida.';
+ else raise exception using errcode='P0001',message='Operación no válida.';
  end if;
  insert into public.auditoria_operaciones(empresa_id,usuario_id,operacion,entidad_id) values(p_empresa,auth.uid(),p_accion,v_id);
  return v_id;
@@ -1475,18 +1475,18 @@ declare o public.pedidos;
 begin
  select * into o from public.pedidos where id=p_pedido for share;
  if not found or o.chofer_id is distinct from auth.uid() or not public.pertenece_empresa(o.empresa_id) or not public.membresia_activa(o.empresa_id)
- or o.estado not in ('asignado_chofer','en_camino','en_puerta_pesaje') then raise exception using errcode='42501',message='UbicaciÃ³n permitida solo durante tu entrega asignada.'; end if;
+ or o.estado not in ('asignado_chofer','en_camino','en_puerta_pesaje') then raise exception using errcode='42501',message='Ubicación permitida solo durante tu entrega asignada.'; end if;
  insert into public.ubicaciones_repartidores(pedido_id,usuario_id,latitud,longitud) values(o.id,auth.uid(),p_latitud,p_longitud)
  on conflict(pedido_id) do update set usuario_id=excluded.usuario_id,latitud=excluded.latitud,longitud=excluded.longitud,updated_at=now();
 end; $$;
 
--- El pasaporte pÃºblico excluye nombres de trabajadores y descripciones/rutas internas.
+-- El pasaporte público excluye nombres de trabajadores y descripciones/rutas internas.
 create or replace function public.pasaporte_publico(p_codigo text) returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('codigo',c.codigo_qr,'uuid',c.uuid_inmutable,'tipo',c.capacidad::text,
  'tara',c.tara_calibrada_kg::text||' kg','pesoBruto',coalesce(c.peso_bruto_actual_kg::text||' kg','Sin registro'),
  'estado',upper(replace(c.estado::text,'_',' ')),'planta',coalesce(e.nombre_comercial,e.razon_social,'Sin registro'),
  'fechaLlenado',to_char(c.fecha_ultimo_envasado at time zone 'America/Lima','DD/MM/YYYY HH24:MI'),
- 'operadorLlenado','InformaciÃ³n reservada','eventos',coalesce((select jsonb_agg(jsonb_build_object('fecha',to_char(t.created_at at time zone 'America/Lima','DD/MM/YYYY HH24:MI'),
+ 'operadorLlenado','Información reservada','eventos',coalesce((select jsonb_agg(jsonb_build_object('fecha',to_char(t.created_at at time zone 'America/Lima','DD/MM/YYYY HH24:MI'),
  'evento',t.tipo_evento,'detalle','Movimiento registrado por la empresa responsable.','operador','SYSGAS','icono',t.icono_bootstrap,'ok',t.es_conforme) order by t.created_at,t.id)
  from public.cilindros_trazabilidad t where t.cilindro_id=c.id),'[]'::jsonb),'certificados','[]'::jsonb)
  from public.cilindros c left join public.empresas_distribuidoras e on e.id=c.empresa_duena_id where c.codigo_qr=p_codigo limit 1;
@@ -1512,7 +1512,7 @@ begin
  insert into public.zonas_cobertura(empresa_id,ciudad,zona) values(p_empresa,trim(p_ciudad),trim(p_zona)) on conflict do nothing;
 end; $$;
 
--- Los repartidores solo avanzan los pedidos asignados. La entrega exige cÃ³digo.
+-- Los repartidores solo avanzan los pedidos asignados. La entrega exige código.
 create or replace function public.cambiar_estado_pedido(p_pedido uuid,p_estado public.estado_pedido)
 returns void language plpgsql security definer set search_path='' as $$
 declare o public.pedidos; item record; gerente boolean;
@@ -1521,13 +1521,13 @@ begin
  if not found then raise exception using errcode='42501',message='Pedido no autorizado.'; end if;
  gerente:=public.puede_gestionar(o.empresa_id);
  if not gerente and not (o.chofer_id=auth.uid() and public.pertenece_empresa(o.empresa_id)) then raise exception using errcode='42501',message='Pedido no autorizado.'; end if;
- if not public.membresia_activa(o.empresa_id) then raise exception using errcode='P0001',message='La empresa no tiene una membresÃ­a vigente.'; end if;
+ if not public.membresia_activa(o.empresa_id) then raise exception using errcode='P0001',message='La empresa no tiene una membresía vigente.'; end if;
  if p_estado=o.estado then return; end if;
- if not o.stock_reservado then raise exception using errcode='P0001',message='Pedido antiguo: requiere revisiÃ³n manual de stock.'; end if;
+ if not o.stock_reservado then raise exception using errcode='P0001',message='Pedido antiguo: requiere revisión manual de stock.'; end if;
  if p_estado is null or o.estado in ('cancelado','entregado') or not (
   (gerente and p_estado='cancelado') or (o.estado='asignado_chofer' and p_estado='en_camino' and o.chofer_id is not null)
   or (o.estado='en_camino' and p_estado='en_puerta_pesaje')) then
-  raise exception using errcode='P0001',message='Asigna un repartidor y usa el cÃ³digo del balÃ³n para confirmar la entrega.';
+  raise exception using errcode='P0001',message='Asigna un repartidor y usa el código del balón para confirmar la entrega.';
  end if;
  if p_estado='cancelado' then
   for item in select capacidad,sum(cantidad) cantidad from public.pedido_items where pedido_id=o.id group by capacidad loop
@@ -1544,7 +1544,7 @@ create or replace function public.reporte_empresa(p_empresa uuid,p_desde date,p_
 declare reporte jsonb;
 begin
  if not public.puede_gestionar(p_empresa) then raise exception using errcode='42501',message='Reporte no autorizado.'; end if;
- if p_desde is null or p_hasta is null or p_hasta<p_desde or p_hasta-p_desde>366 then raise exception using errcode='P0001',message='Selecciona un periodo de hasta 366 dÃ­as.'; end if;
+ if p_desde is null or p_hasta is null or p_hasta<p_desde or p_hasta-p_desde>366 then raise exception using errcode='P0001',message='Selecciona un periodo de hasta 366 días.'; end if;
  select jsonb_build_object('pedidos',count(*),'entregados',count(*) filter(where estado='entregado'),
  'ventas_pen',coalesce(sum(total_pedido_pen) filter(where estado='entregado'),0),
  'cobrado_pen',coalesce(sum(total_pedido_pen) filter(where estado='entregado' and estado_pago='completado'),0),
@@ -1580,7 +1580,7 @@ language plpgsql security definer set search_path='' as $$
 begin
  if not public.es_superadmin() then raise exception using errcode='42501',message='Solo SYSGAS administra planes.'; end if;
  if p_nombre is null or length(trim(p_nombre)) not between 2 and 80 or p_precio is null or p_precio<=0 or p_precio::text in ('NaN','Infinity','-Infinity') or p_dias is null or p_dias not between 1 and 366 or p_activo is null then
-  raise exception using errcode='P0001',message='Revisa nombre, precio y dÃ­as del plan.';
+  raise exception using errcode='P0001',message='Revisa nombre, precio y días del plan.';
  end if;
  update public.planes_suscripcion set nombre=trim(p_nombre),precio_pen=p_precio,dias=p_dias,activo=p_activo where id=p_id;
  if not found then raise exception using errcode='P0001',message='El plan no existe.'; end if;
@@ -1594,7 +1594,7 @@ begin
  if not found or v.operador_id is distinct from auth.uid() or v.estado<>'en_transito' or not public.pertenece_empresa(v.empresa_id) or not public.membresia_activa(v.empresa_id) then
   raise exception using errcode='42501',message='Solo el operador del viaje activo puede compartir su GPS.';
  end if;
- if p_latitud is null or p_longitud is null or not p_latitud between -90 and 90 or not p_longitud between -180 and 180 then raise exception using errcode='P0001',message='Coordenadas invÃ¡lidas.'; end if;
+ if p_latitud is null or p_longitud is null or not p_latitud between -90 and 90 or not p_longitud between -180 and 180 then raise exception using errcode='P0001',message='Coordenadas inválidas.'; end if;
  insert into public.camiones_telemetria(camion_id,latitud,longitud) values(v.camion_id,p_latitud,p_longitud);
  update public.camiones_flota set ultima_latitud=p_latitud,ultima_longitud=p_longitud,ultima_telemetria=now() where id=v.camion_id;
 end; $$;
@@ -1655,13 +1655,13 @@ language sql stable security definer set search_path='' as $$
 $$;
 create or replace function public.notificar_solicitud() returns trigger language plpgsql security definer set search_path='' as $$
 begin
- insert into public.notificaciones(usuario_id,titulo) select id,'Nueva solicitud de afiliaciÃ³n: '||new.nombre_empresa from public.perfiles where rol='super_admin' and activo;
+ insert into public.notificaciones(usuario_id,titulo) select id,'Nueva solicitud de afiliación: '||new.nombre_empresa from public.perfiles where rol='super_admin' and activo;
  return new;
 end; $$;
 drop trigger if exists aviso_solicitud on public.solicitudes_afiliacion;
 create trigger aviso_solicitud after insert on public.solicitudes_afiliacion for each row execute function public.notificar_solicitud();
 
--- Comprobante INTERNO, sin envÃ­o a SUNAT ni declaraciÃ³n de aceptaciÃ³n tributaria.
+-- Comprobante INTERNO, sin envío a SUNAT ni declaración de aceptación tributaria.
 create or replace function public.emitir_nota_venta(p_pedido uuid) returns text language plpgsql security definer set search_path='' as $$
 declare o public.pedidos; numero integer; recibo text;
 begin
@@ -1691,25 +1691,25 @@ notify pgrst,'reload schema';
 create or replace function public.administrar_activo(p_tipo text,p_id uuid,p_activo boolean) returns void language plpgsql security definer set search_path='' as $$
 declare empresa uuid;
 begin
- if p_activo is null then raise exception using errcode='P0001',message='Estado invÃ¡lido.'; end if;
+ if p_activo is null then raise exception using errcode='P0001',message='Estado inválido.'; end if;
  if p_tipo='moto' then
   select empresa_id into empresa from public.vehiculos_reparto where id=p_id for update;
-  if empresa is null then raise exception using errcode='P0001',message='VehÃ­culo no encontrado.'; end if;
+  if empresa is null then raise exception using errcode='P0001',message='Vehículo no encontrado.'; end if;
   perform public.exigir_operacion(empresa);
-  if not p_activo and exists(select 1 from public.pedidos where vehiculo_reparto_id=p_id and estado in ('asignado_chofer','en_camino','en_puerta_pesaje')) then raise exception using errcode='P0001',message='El vehÃ­culo tiene una entrega activa.'; end if;
+  if not p_activo and exists(select 1 from public.pedidos where vehiculo_reparto_id=p_id and estado in ('asignado_chofer','en_camino','en_puerta_pesaje')) then raise exception using errcode='P0001',message='El vehículo tiene una entrega activa.'; end if;
   update public.vehiculos_reparto set activo=p_activo where id=p_id;
  elsif p_tipo='camion' then
   select empresa_id into empresa from public.camiones_flota where id=p_id for update;
-  if empresa is null then raise exception using errcode='P0001',message='CamiÃ³n no encontrado.'; end if;
+  if empresa is null then raise exception using errcode='P0001',message='Camión no encontrado.'; end if;
   perform public.exigir_operacion(empresa);
-  if not p_activo and exists(select 1 from public.viajes_flota where camion_id=p_id and estado<>'recibido') then raise exception using errcode='P0001',message='El camiÃ³n tiene un viaje pendiente.'; end if;
+  if not p_activo and exists(select 1 from public.viajes_flota where camion_id=p_id and estado<>'recibido') then raise exception using errcode='P0001',message='El camión tiene un viaje pendiente.'; end if;
   update public.camiones_flota set activo=p_activo where id=p_id;
  elsif p_tipo='empresa' then
   if not public.es_superadmin() then raise exception using errcode='42501',message='Solo SYSGAS administra empresas.'; end if;
   empresa:=p_id;
   update public.empresas_distribuidoras set estado=case when p_activo then 'activo' else 'suspendido' end where id=p_id;
   if not found then raise exception using errcode='P0001',message='Empresa no encontrada.'; end if;
- else raise exception using errcode='P0001',message='Tipo no vÃ¡lido.';
+ else raise exception using errcode='P0001',message='Tipo no válido.';
  end if;
  insert into public.auditoria_operaciones(empresa_id,usuario_id,operacion,entidad_id,detalle) values(empresa,auth.uid(),'estado_'||p_tipo,p_id,jsonb_build_object('activo',p_activo));
 end; $$;
@@ -1762,10 +1762,10 @@ begin
  perform public.exigir_operacion(p_empresa);
  if p_estado is null or p_estado not in ('en_mantenimiento','baja_recalificacion') or length(trim(coalesce(p_motivo,''))) not between 5 and 2000 then raise exception using errcode='P0001',message='Selecciona mantenimiento o retiro y describe el motivo.'; end if;
  select * into c from public.cilindros where codigo_qr=p_codigo and empresa_duena_id=p_empresa for update;
- if not found or c.estado not in ('en_almacen','recuperado_vacio','en_planta','en_mantenimiento') then raise exception using errcode='P0001',message='El balÃ³n no estÃ¡ disponible. Revisa sus asignaciones.'; end if;
+ if not found or c.estado not in ('en_almacen','recuperado_vacio','en_planta','en_mantenimiento') then raise exception using errcode='P0001',message='El balón no está disponible. Revisa sus asignaciones.'; end if;
  if c.estado='en_almacen' then
   update public.inventario_empresa set stock=stock-1,updated_at=now() where empresa_id=p_empresa and capacidad=c.capacidad and stock>0;
-  if not found then raise exception using errcode='P0001',message='No hay stock libre: el balÃ³n puede estar reservado por un pedido.'; end if;
+  if not found then raise exception using errcode='P0001',message='No hay stock libre: el balón puede estar reservado por un pedido.'; end if;
  end if;
  update public.cilindros set estado=p_estado,aprobado_calidad=false,motivo_bloqueo=trim(p_motivo) where id=c.id;
  insert into public.cilindros_trazabilidad(cilindro_id,tipo_evento,descripcion,operador_nombre,es_conforme) values(c.id,case when p_estado='en_mantenimiento' then 'Mantenimiento' else 'Retiro del servicio' end,trim(p_motivo),(select nombres from public.perfiles where id=auth.uid()),false);
@@ -1780,7 +1780,7 @@ create or replace function public.reporte_empresa(p_empresa uuid,p_desde date,p_
 declare reporte jsonb;
 begin
  if not public.puede_gestionar(p_empresa) then raise exception using errcode='42501',message='Reporte no autorizado.'; end if;
- if p_desde is null or p_hasta is null or p_hasta<p_desde or p_hasta-p_desde>366 then raise exception using errcode='P0001',message='Selecciona un periodo de hasta 366 dÃ­as.'; end if;
+ if p_desde is null or p_hasta is null or p_hasta<p_desde or p_hasta-p_desde>366 then raise exception using errcode='P0001',message='Selecciona un periodo de hasta 366 días.'; end if;
  select jsonb_build_object('pedidos',count(*),'entregados',count(*) filter(where estado='entregado'),
  'ventas_pen',coalesce(sum(total_pedido_pen) filter(where estado='entregado'),0),
  'cobrado_pen',coalesce(sum(total_pedido_pen) filter(where estado='entregado' and estado_pago='completado'),0),
@@ -1797,7 +1797,7 @@ begin
 end; $$;
 
 -- === 202610300014_cantidad_esperada.sql ===
--- Compatibilidad con instalaciones que ya tenÃ­an viajes antes de aÃ±adir el contador.
+-- Compatibilidad con instalaciones que ya tenían viajes antes de añadir el contador.
 
 alter table public.viajes_flota add column if not exists cantidad_esperada integer not null default 0 check(cantidad_esperada>=0);
 
@@ -1967,16 +1967,16 @@ begin
  select * into r from public.comprobaciones_peso where pedido_id=o.id;
  if found then return to_jsonb(r); end if;
  if p_peso is null or p_peso::text in ('NaN','Infinity','-Infinity') or p_peso<=0 or p_peso>9999.99 then
-  raise exception using errcode='P0001',message='Ingresa un peso vÃ¡lido en kilogramos.';
+  raise exception using errcode='P0001',message='Ingresa un peso válido en kilogramos.';
  end if;
  select * into w from public.pesajes_entrega where pedido_id=o.id order by created_at desc limit 1;
- if not found then raise exception using errcode='P0001',message='Este pedido aÃºn no tiene pesaje de entrega registrado.'; end if;
+ if not found then raise exception using errcode='P0001',message='Este pedido aún no tiene pesaje de entrega registrado.'; end if;
  select replace(c.capacidad::text,'kg','')::numeric into capacidad from public.cilindros c where c.id=w.cilindro_entregado_id;
  faltante:=greatest(0,round(capacidad-(round(p_peso,2)-w.tara_descontada_kg),2));
  if faltante>w.margen_tolerancia_kg then
   insert into public.incidencias(empresa_id,responsable_id,cliente_reclamante_id,pedido_reclamado_id,descripcion)
   values(o.empresa_id,o.chofer_id,auth.uid(),o.id,
-   'ComprobaciÃ³n del cliente para '||o.codigo_ticket||'. Peso bruto '||round(p_peso,2)||' kg; tara de entrega '||w.tara_descontada_kg||' kg; diferencia frente a capacidad '||faltante||' kg. Requiere revisiÃ³n de la distribuidora.')
+   'Comprobación del cliente para '||o.codigo_ticket||'. Peso bruto '||round(p_peso,2)||' kg; tara de entrega '||w.tara_descontada_kg||' kg; diferencia frente a capacidad '||faltante||' kg. Requiere revisión de la distribuidora.')
   returning id into incidencia;
  end if;
  insert into public.comprobaciones_peso values(o.id,auth.uid(),round(p_peso,2),w.tara_descontada_kg,capacidad,w.margen_tolerancia_kg,faltante,incidencia,now()) returning * into r;
@@ -1990,7 +1990,7 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if not public.puede_gestionar(p_empresa) then raise exception using errcode='42501',message='Empresa no autorizada.'; end if;
  if p_desde is null or p_hasta is null or p_hasta<p_desde or p_hasta-p_desde>366 then
-  raise exception using errcode='P0001',message='Selecciona un periodo de hasta 366 dÃ­as.';
+  raise exception using errcode='P0001',message='Selecciona un periodo de hasta 366 días.';
  end if;
  return (select coalesce(jsonb_agg(to_jsonb(r)),'[]'::jsonb) from (
   select coalesce(p.nombres,'Sin repartidor') as repartidor,
@@ -2013,8 +2013,8 @@ grant execute on function public.reporte_pesos_cliente(uuid,date,date) to authen
 
 -- === 202611270020_locales_lotes_maps.sql ===
 -- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
--- SYSGAS Â· MigraciÃ³n 020: Locales con Google Maps, Lotes de Balones y Entregas
--- Compatible con Web (/admin, /panel, /gasero, Landing) y App MÃ³vil Android
+-- SYSGAS · Migración 020: Locales con Google Maps, Lotes de Balones y Entregas
+-- Compatible con Web (/admin, /panel, /gasero, Landing) y App Móvil Android
 -- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 -- 1. Locales de dispensa (sedes propias SYSGAS y distribuidoras afiliadas)
@@ -2082,7 +2082,7 @@ create table if not exists public.lotes_balones (
   peso_neto_unitario_kg numeric(6,2) not null check (peso_neto_unitario_kg >= 0),
   peso_total_kg numeric(10,2) not null check (peso_total_kg >= 0),
   calidad text not null default 'Apto'
-    check (calidad in ('Apto', 'En inspecciÃ³n', 'Mantenimiento')),
+    check (calidad in ('Apto', 'En inspección', 'Mantenimiento')),
   codigos_qr text not null default '',
   ultima_prueba date not null default current_date,
   registrado_por uuid references public.perfiles(id),
@@ -2133,9 +2133,9 @@ alter table public.pedidos
   add column if not exists tara_entrega_kg numeric(6,2),
   add column if not exists peso_neto_entrega_kg numeric(6,2);
 
--- 4. Permitir envÃ­o de solicitudes de afiliaciÃ³n desde la landing page (sin WhatsApp)
-drop policy if exists "Cualquiera puede enviar solicitud de afiliaciÃ³n" on public.solicitudes_afiliacion;
-create policy "Cualquiera puede enviar solicitud de afiliaciÃ³n" on public.solicitudes_afiliacion
+-- 4. Permitir envío de solicitudes de afiliación desde la landing page (sin WhatsApp)
+drop policy if exists "Cualquiera puede enviar solicitud de afiliación" on public.solicitudes_afiliacion;
+create policy "Cualquiera puede enviar solicitud de afiliación" on public.solicitudes_afiliacion
   for insert to anon, authenticated
   with check (
     length(trim(nombre_empresa)) between 2 and 150

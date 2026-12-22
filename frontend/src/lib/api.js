@@ -1,3 +1,4 @@
+import { deepRepair } from './text.js'
 import { db } from './supabase.js'
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, '')
@@ -14,7 +15,7 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
   const text = await res.text()
-  const parsed = text ? JSON.parse(text) : null
+  const parsed = text ? deepRepair(JSON.parse(text)) : null
   if (!res.ok) {
     throw new Error(parsed?.error || `Error del servidor (${res.status})`)
   }

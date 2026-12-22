@@ -1,4 +1,5 @@
 import { HttpError } from './types.js'
+import { deepRepair } from './text.js'
 
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').replace(/\/+$/, '')
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? ''
@@ -38,7 +39,8 @@ export async function sb<T = unknown>(
   })
 
   const text = await res.text()
-  const data = text ? (JSON.parse(text) as T & { message?: string; hint?: string }) : (null as T)
+  // deepRepair: corrige acentos mal codificados que existan en la BD ("BalÃ³n" → "Balón").
+  const data = text ? deepRepair(JSON.parse(text) as T & { message?: string; hint?: string }) : (null as T)
   if (!res.ok) {
     const errObj = data as unknown as { message?: string; hint?: string } | null
     throw new HttpError(res.status, errObj?.message || errObj?.hint || `Supabase HTTP ${res.status}`)
