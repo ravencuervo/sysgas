@@ -40,8 +40,10 @@ export default function Footer() {
           <div className="px-footer-ref__col-center">
             <Link to="/" className="px-footer-ref__emblem-link" title="SYSGAS Puno Energía Pura">
               <img
-                src="/images/brand/sysgas-mark-light-128.webp"
+                src="/images/brand/sysgas-orbit-white-384.webp"
                 alt="Emblema Oficial SYSGAS"
+                width="190"
+                height="176"
                 className="px-footer-ref__emblem-img"
               />
             </Link>
