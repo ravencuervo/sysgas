@@ -12,11 +12,8 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
@@ -57,7 +54,9 @@ class LoginViewModel(private val savedState: SavedStateHandle) : ViewModel() {
     private val auth get() = SupabaseClientProvider.client.auth
 
     // Los campos de texto sobreviven a giros; la contraseña NO se guarda en disco.
-    private val fields = MutableStateFlow(
+    // Un solo MutableStateFlow actualizado al instante: un TextField no puede esperar a un
+    // combine/stateIn asíncrono, o al escribir rápido se pierden letras.
+    private val _uiState = MutableStateFlow(
         LoginUiState(
             mode = savedState.get<String>(KEY_MODE)?.let { runCatching { LoginMode.valueOf(it) }.getOrNull() } ?: LoginMode.SIGN_IN,
             fullName = savedState[KEY_NAME] ?: "",
@@ -65,20 +64,15 @@ class LoginViewModel(private val savedState: SavedStateHandle) : ViewModel() {
             email = savedState[KEY_EMAIL] ?: "",
         ),
     )
-    private val status = MutableStateFlow(Triple<Boolean, String?, String?>(false, null, null))
-
-    val uiState: StateFlow<LoginUiState> = combine(fields, status) { f, (loading, error, info) ->
-        f.copy(loading = loading, error = error, info = info)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), fields.value)
+    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     private fun editFields(transform: (LoginUiState) -> LoginUiState) {
-        fields.update(transform)
-        val f = fields.value
+        _uiState.update { transform(it).copy(error = null) }
+        val f = _uiState.value
         savedState[KEY_MODE] = f.mode.name
         savedState[KEY_NAME] = f.fullName
         savedState[KEY_PHONE] = f.phone
         savedState[KEY_EMAIL] = f.email
-        status.update { it.copy(second = null) }
     }
 
     fun onNameChange(v: String) = editFields { it.copy(fullName = v.take(80)) }
@@ -86,8 +80,7 @@ class LoginViewModel(private val savedState: SavedStateHandle) : ViewModel() {
     fun onEmailChange(v: String) = editFields { it.copy(email = v.trim().take(120)) }
     fun onPasswordChange(v: String) = editFields { it.copy(password = v.take(72)) }
     fun setMode(mode: LoginMode) {
-        editFields { it.copy(mode = mode) }
-        status.value = Triple(false, null, null)
+        editFields { it.copy(mode = mode, info = null) }
     }
 
     fun submit() {
@@ -139,15 +132,17 @@ class LoginViewModel(private val savedState: SavedStateHandle) : ViewModel() {
 
     /** Ejecuta una acción de autenticación mostrando carga, error traducido o mensaje informativo. */
     private fun perform(block: suspend () -> String?) {
-        if (status.value.first) return
-        status.value = Triple(true, null, null)
+        if (_uiState.value.loading) return
+        _uiState.update { it.copy(loading = true, error = null, info = null) }
         viewModelScope.launch {
-            status.value = try {
-                Triple(false, null, block())
+            try {
+                val info = block()
+                _uiState.update { it.copy(loading = false, info = info) }
             } catch (e: CancellationException) {
+                _uiState.update { it.copy(loading = false) }
                 throw e
             } catch (e: Exception) {
-                Triple(false, translateAuthError(e), null)
+                _uiState.update { it.copy(loading = false, error = translateAuthError(e)) }
             }
         }
     }

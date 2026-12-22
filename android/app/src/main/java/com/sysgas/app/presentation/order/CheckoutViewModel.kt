@@ -17,11 +17,8 @@ import com.sysgas.app.data.repository.PlacedOrder
 import com.sysgas.app.domain.model.GasCapacity
 import com.sysgas.app.domain.model.PaymentMethod
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -85,51 +82,38 @@ class CheckoutViewModel(
     private val capacity = GasCapacity.parseOrDefault(savedState.get<String>(ARG_CAPACITY))
     private val profile = CustomerProfile.current()
 
-    private val initialForm = CheckoutFormSaver.save(
-        CheckoutForm(
-            name = profile.fullName,
-            phone = profile.phone.filter(Char::isDigit).takeLast(9),
-            address = profile.address,
-            reference = profile.reference,
+    private val initialForm = CheckoutForm(
+        name = profile.fullName,
+        phone = profile.phone.filter(Char::isDigit).takeLast(9),
+        address = profile.address,
+        reference = profile.reference,
+    )
+
+    // Un solo estado actualizado al instante: los TextField no pueden esperar a un flujo
+    // asíncrono (combine/stateIn), o al escribir rápido se pierden letras.
+    private val _uiState = MutableStateFlow(
+        CheckoutUiState(
+            capacity = capacity,
+            form = savedState.get<String>(KEY_FORM)?.let(CheckoutFormSaver::restore) ?: initialForm,
+            unitPrice = null,
         ),
     )
-
-    private val form: StateFlow<CheckoutForm> = savedState.getStateFlow(KEY_FORM, initialForm)
-        .map(CheckoutFormSaver::restore)
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            CheckoutFormSaver.restore(savedState[KEY_FORM] ?: initialForm),
-        )
-
-    private val unitPrice = MutableStateFlow<Double?>(null)
-    private val request = MutableStateFlow(RequestState())
-
-    private data class RequestState(
-        val submitting: Boolean = false,
-        val error: String? = null,
-        val placed: PlacedOrder? = null,
-    )
-
-    val uiState: StateFlow<CheckoutUiState> = combine(form, unitPrice, request) { f, price, req ->
-        CheckoutUiState(capacity, f, price, req.submitting, req.error, req.placed)
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = CheckoutUiState(capacity, form.value, null),
-    )
+    val uiState: StateFlow<CheckoutUiState> = _uiState.asStateFlow()
 
     init {
         // Precio de referencia; si falla, igual se puede pedir (el servidor da el total oficial).
         viewModelScope.launch {
             runCatchingCancellable { catalogRepository.getCatalog() }
-                .onSuccess { list -> unitPrice.value = list.firstOrNull { it.capacity == capacity }?.pricePen }
+                .onSuccess { list ->
+                    val price = list.firstOrNull { it.capacity == capacity }?.pricePen
+                    _uiState.update { it.copy(unitPrice = price) }
+                }
         }
     }
 
     private fun edit(transform: (CheckoutForm) -> CheckoutForm) {
-        savedState[KEY_FORM] = CheckoutFormSaver.save(transform(form.value))
-        request.update { it.copy(error = null) }
+        _uiState.update { it.copy(form = transform(it.form), errorMessage = null) }
+        savedState[KEY_FORM] = CheckoutFormSaver.save(_uiState.value.form)
     }
 
     fun onNameChange(value: String) = edit { it.copy(name = value.take(80)) }
@@ -146,7 +130,7 @@ class CheckoutViewModel(
         val state = uiState.value
         if (!state.canSubmit) return
         val f = state.form
-        request.value = RequestState(submitting = true)
+        _uiState.update { it.copy(submitting = true, errorMessage = null) }
         viewModelScope.launch {
             val result = runCatchingCancellable {
                 orderRepository.createOrder(
@@ -170,16 +154,20 @@ class CheckoutViewModel(
                     ),
                 )
             }
-            request.value = result.fold(
-                onSuccess = { RequestState(placed = it) },
-                onFailure = { RequestState(error = it.toUserMessage("No se pudo registrar el pedido. Intenta de nuevo.")) },
-            )
+            _uiState.update { state ->
+                result.fold(
+                    onSuccess = { state.copy(submitting = false, placedOrder = it) },
+                    onFailure = {
+                        state.copy(submitting = false, errorMessage = it.toUserMessage("No se pudo registrar el pedido. Intenta de nuevo."))
+                    },
+                )
+            }
         }
     }
 
     /** La pantalla ya mostró la confirmación: se limpia el evento para que no se repita. */
     fun onPlacedOrderShown() {
-        request.update { it.copy(placed = null) }
+        _uiState.update { it.copy(placedOrder = null) }
     }
 
     companion object {

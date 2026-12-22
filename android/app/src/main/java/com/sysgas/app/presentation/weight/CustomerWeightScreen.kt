@@ -48,7 +48,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -69,10 +68,10 @@ import com.sysgas.app.ui.theme.JadeDark
 import com.sysgas.app.ui.theme.JadeMint
 import com.sysgas.app.ui.theme.JadePrimary
 import com.sysgas.app.ui.theme.SysgasTheme
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.util.Locale
 
 data class WeightUiState(
@@ -86,16 +85,31 @@ data class WeightUiState(
 /** Guarda lo escrito (sobrevive a giros). Puede llegar precargado desde el pasaporte QR. */
 class WeightViewModel(private val savedState: SavedStateHandle) : ViewModel() {
 
-    val uiState: StateFlow<WeightUiState> = combine(
-        savedState.getStateFlow(ARG_CAPACITY, GasCapacity.Default.dbValue),
-        savedState.getStateFlow(ARG_TARE, ""),
-        savedState.getStateFlow(KEY_SCALE, ""),
-    ) { cap, tare, scale -> WeightUiState(GasCapacity.parseOrDefault(cap), tare, scale) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUiState())
+    // Estado síncrono (los TextField no deben esperar a un flujo asíncrono). Se copia a
+    // SavedStateHandle para sobrevivir a giros; llega precargado desde el pasaporte QR.
+    private val _uiState = MutableStateFlow(
+        WeightUiState(
+            capacity = GasCapacity.parseOrDefault(savedState.get<String>(ARG_CAPACITY)),
+            tare = savedState.get<String>(ARG_TARE).orEmpty(),
+            scale = savedState.get<String>(KEY_SCALE).orEmpty(),
+        ),
+    )
+    val uiState: StateFlow<WeightUiState> = _uiState.asStateFlow()
 
-    fun onCapacity(c: GasCapacity) { savedState[ARG_CAPACITY] = c.dbValue }
-    fun onTare(v: String) { savedState[ARG_TARE] = cleanNumber(v) }
-    fun onScale(v: String) { savedState[KEY_SCALE] = cleanNumber(v) }
+    fun onCapacity(c: GasCapacity) {
+        _uiState.update { it.copy(capacity = c) }
+        savedState[ARG_CAPACITY] = c.dbValue
+    }
+
+    fun onTare(v: String) {
+        _uiState.update { it.copy(tare = cleanNumber(v)) }
+        savedState[ARG_TARE] = _uiState.value.tare
+    }
+
+    fun onScale(v: String) {
+        _uiState.update { it.copy(scale = cleanNumber(v)) }
+        savedState[KEY_SCALE] = _uiState.value.scale
+    }
 
     private fun cleanNumber(v: String) = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(6)
 
