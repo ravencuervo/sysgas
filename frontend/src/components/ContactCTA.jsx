@@ -13,21 +13,21 @@ const CAPACITIES = [
 
 const ORDER_CHANNELS = [
   {
-    icon: 'bi-person-check-fill',
-    title: 'Todo desde tu cuenta SYSGAS',
-    desc: 'Regístrate o inicia sesión para solicitar tu balón sin intermediarios ni mensajes externos.',
-    tag: 'CUENTA DIRECTA',
+    icon: 'bi-android2',
+    title: 'Descarga la app para Android',
+    desc: 'Instala la app oficial, crea tu cuenta y marca tu casa en el mapa para que el repartidor llegue al punto exacto.',
+    tag: 'APP ANDROID',
   },
   {
     icon: 'bi-geo-alt-fill',
     title: 'Distribuidora asignada por zona',
-    desc: 'El sistema muestra las distribuidoras con stock disponible en tu ciudad y distrito.',
+    desc: 'La app te muestra las distribuidoras con stock disponible en tu ciudad y distrito.',
     tag: 'STOCK REAL',
   },
   {
     icon: 'bi-receipt',
-    title: 'Seguimiento y comprobante en el panel',
-    desc: 'Consulta el estado de tu entrega, el peso registrado en puerta y tu historial completo.',
+    title: 'Seguimiento en tu celular',
+    desc: 'Sigue tu entrega en vivo, revisa el peso registrado en tu puerta y consulta tu historial desde la app.',
     tag: 'TRAZABILIDAD',
   },
 ]
@@ -78,9 +78,9 @@ function ContactScrolly({ selectedCapacity, onSelectCapacity, session }) {
         <div className="container sj-stage">
           <div className="sj-copy">
             <div>
-              <h2 className="section-title">Pide tu balón directamente en el sistema SYSGAS.</h2>
+              <h2 className="section-title">Pide tu balón desde la app SYSGAS.</h2>
               <p className="section-desc">
-                Todos los pedidos, asignaciones de repartidor y verificaciones de peso se gestionan dentro de la plataforma para garantizar trazabilidad de principio a fin.
+                Los clientes piden su balón solo desde la app para Android. La web es para distribuidoras, repartidores y administración: allí se asignan los repartidores y se registra el peso en tu puerta.
               </p>
             </div>
 
@@ -121,17 +121,18 @@ function ContactScrolly({ selectedCapacity, onSelectCapacity, session }) {
             <div className="sj-actions">
               {session ? (
                 <Link to="/panel" className="btn btn-primary">
-                  <span>Ir a mi panel de pedidos</span>
+                  <span>Ir a mi panel</span>
                   <i className="bi bi-arrow-right" />
                 </Link>
               ) : (
                 <>
-                  <Link to="/login" className="btn btn-primary">
-                    <span>Ingresar al sistema</span>
-                    <i className="bi bi-arrow-right" />
-                  </Link>
-                  <Link to="/registro" className="px-cta__secondary-link">
-                    Crear cuenta nueva
+                  <a href="/downloads/sysgas-app.apk" download="SYSGAS.apk" className="btn btn-primary">
+                    <i className="bi bi-android2" />
+                    <span>Descargar la app</span>
+                    <i className="bi bi-download" />
+                  </a>
+                  <Link to="/login" className="px-cta__secondary-link">
+                    Acceso para distribuidoras y repartidores
                   </Link>
                 </>
               )}
@@ -179,9 +180,9 @@ export default function ContactCTA({ selectedCapacity = '10 kg', onSelectCapacit
         <div className="container">
           <div className="px-cta__layout">
             <div className="px-cta__header reveal">
-              <h2 className="section-title">Pide tu balón directamente en el sistema SYSGAS.</h2>
+              <h2 className="section-title">Pide tu balón desde la app SYSGAS.</h2>
               <p className="section-desc">
-                Todos los pedidos, asignaciones de repartidor y verificaciones de peso se gestionan dentro de la plataforma para garantizar trazabilidad de principio a fin.
+                Los clientes piden su balón solo desde la app para Android. La web es para distribuidoras, repartidores y administración: allí se asignan los repartidores y se registra el peso en tu puerta.
               </p>
               {selectedCapacity && (
                 <p className="px-cta__selected-note">
@@ -191,17 +192,18 @@ export default function ContactCTA({ selectedCapacity = '10 kg', onSelectCapacit
               <div className="px-cta__actions">
                 {session ? (
                   <Link to="/panel" className="btn btn-primary">
-                    <span>Ir a mi panel de pedidos</span>
+                    <span>Ir a mi panel</span>
                     <i className="bi bi-arrow-right" />
                   </Link>
                 ) : (
                   <>
-                    <Link to="/login" className="btn btn-primary">
-                      <span>Ingresar al sistema</span>
-                      <i className="bi bi-arrow-right" />
-                    </Link>
-                    <Link to="/registro" className="px-cta__secondary-link">
-                      Crear cuenta nueva
+                    <a href="/downloads/sysgas-app.apk" download="SYSGAS.apk" className="btn btn-primary">
+                      <i className="bi bi-android2" />
+                      <span>Descargar la app</span>
+                      <i className="bi bi-download" />
+                    </a>
+                    <Link to="/login" className="px-cta__secondary-link">
+                      Acceso para distribuidoras y repartidores
                     </Link>
                   </>
                 )}

@@ -109,8 +109,8 @@ function MobileScrolly() {
                   <span>Descargar APK</span>
                   <i className="bi bi-download" />
                 </a>
-                <a href="#contacto" className="px-app__secondary-link">
-                  Pedir desde la web
+                <a href="#como-funciona" className="px-app__secondary-link">
+                  Cómo funciona el pedido
                 </a>
               </div>
             </div>
@@ -190,7 +190,7 @@ export default function MobileAppTeaser({ journey = false }) {
               <div className="px-app__web-cta">
                 <h3 className="px-app__download-title">Descargar aplicativo Android (APK)</h3>
                 <p className="px-app__download-desc">
-                  Instalación directa sin Play Store. Descarga el archivo APK oficial de SYSGAS para Android o continúa desde la web.
+                  Instalación directa sin Play Store. Descarga el archivo APK oficial de SYSGAS para Android: los pedidos de clientes se hacen solo desde la app.
                 </p>
                 <div className="px-app__download-actions">
                   <a href="/downloads/sysgas-app.apk" download="SYSGAS.apk" className="btn btn-primary">
@@ -198,8 +198,8 @@ export default function MobileAppTeaser({ journey = false }) {
                     <span>Descargar APK</span>
                     <i className="bi bi-download" />
                   </a>
-                  <a href="#contacto" className="px-app__secondary-link">
-                    Pedir desde la web
+                  <a href="#como-funciona" className="px-app__secondary-link">
+                    Cómo funciona el pedido
                   </a>
                 </div>
               </div>
