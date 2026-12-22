@@ -41,7 +41,7 @@
 
 .adm__role-tag {
   font-size: 0.8rem;
-  color: #F7907E;
+  color: #6FE0AE;
   font-weight: 700;
   margin-bottom: 28px;
 }
@@ -100,7 +100,7 @@
   font-variant-numeric: tabular-nums;
   padding: 2px 7px;
   border-radius: var(--radius-pill);
-  background-color: #F7907E;
+  background-color: #6FE0AE;
   color: #112A21;
 }
 
@@ -123,7 +123,7 @@
 }
 
 .adm__foot-link:hover {
-  color: #F7907E;
+  color: #6FE0AE;
 }
 
 .adm__main {
@@ -761,7 +761,7 @@
 .adm__status--pendiente_revision { background-color: #FEF3C7; color: #92400E; }
 .adm__status--en_evaluacion { background-color: #E0F2FE; color: #075985; }
 .adm__status--aprobada { background-color: var(--jade-mint); color: var(--jade-deepest); }
-.adm__status--rechazada { background-color: #FDE1DA; color: #8A1C12; }
+.adm__status--rechazada { background-color: #D9F2E6; color: #8A1C12; }
 
 .adm__review-form {
   grid-column: 1 / -1;

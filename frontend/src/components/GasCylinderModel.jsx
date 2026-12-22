@@ -334,11 +334,11 @@ export default function GasCylinderModel({ spinRef = null, shapeRef = null, zoom
     keyLight.position.set(4, 7, 5)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0xF7907E, 0.6)
+    const fillLight = new THREE.DirectionalLight(0x6FE0AE, 0.6)
     fillLight.position.set(-4, 3, 4)
     scene.add(fillLight)
 
-    const rimLight = new THREE.DirectionalLight(0xEE4129, 0.4)
+    const rimLight = new THREE.DirectionalLight(0x0A9F6B, 0.4)
     rimLight.position.set(0, -3, -4)
     scene.add(rimLight)
 

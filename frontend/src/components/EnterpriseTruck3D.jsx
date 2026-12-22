@@ -39,7 +39,7 @@ export default function EnterpriseTruck3D() {
     keyLight.position.set(5, 8, 5)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0xF7907E, 1.15)
+    const fillLight = new THREE.DirectionalLight(0x6FE0AE, 1.15)
     fillLight.position.set(-5, 3, -4)
     scene.add(fillLight)
 
@@ -414,7 +414,7 @@ export default function EnterpriseTruck3D() {
     const ringGeo = new THREE.RingGeometry(3.0, 3.08, 64)
     ringGeo.rotateX(-Math.PI / 2)
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xEE4129,
+      color: 0x0A9F6B,
       side: THREE.DoubleSide,
     })
     const ring = new THREE.Mesh(ringGeo, ringMat)

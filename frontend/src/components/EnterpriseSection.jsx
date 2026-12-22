@@ -86,7 +86,7 @@ function EnterpriseScrolly({ onOpenModal }) {
                 data-shape="1"
                 data-zoom="0"
               />
-              <div className="sj-telemetry sj-telemetry--on-dark">
+              <div className="sj-telemetry">
                 <span className="sj-telemetry__left">
                   <span className="sj-telemetry__dot" />
                   <span className="sj-telemetry__tag">{current.tag}</span>
@@ -94,7 +94,7 @@ function EnterpriseScrolly({ onOpenModal }) {
                 </span>
                 <span className="sj-telemetry__step">0{active + 1}/03</span>
               </div>
-              <div className="sj-bar sj-bar--on-dark">
+              <div className="sj-bar">
                 <div className="sj-bar__fill" style={{ transform: `scaleX(${Math.max(0.08, progress)})` }} />
               </div>
             </div>
@@ -173,7 +173,7 @@ export default function EnterpriseSection({ journey = false }) {
   const [modalOpen, setModalOpen] = useState(false)
 
   return (
-    <section className={`section px-enterprise section--jade ${journey ? 'sj-section' : ''}`} id="empresas">
+    <section className={`section px-enterprise section--smoke ${journey ? 'sj-section' : ''}`} id="empresas">
       {journey ? (
         <EnterpriseScrolly onOpenModal={() => setModalOpen(true)} />
       ) : (

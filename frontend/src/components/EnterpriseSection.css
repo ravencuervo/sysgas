@@ -20,16 +20,16 @@
   display: flex;
   flex-direction: column;
   padding-top: 24px;
-  border-top: 2px solid rgba(255, 255, 255, 0.3);
+  border-top: 2px solid rgba(31, 74, 58, 0.3);
   transition: border-color 0.22s ease;
 }
 
 .px-enterprise__module:hover {
-  border-top-color: #FFFFFF;
+  border-top-color: var(--fir-700);
 }
 
 .px-enterprise__icon {
-  color: #F7907E;
+  color: var(--fir-700);
   font-size: 1.55rem;
   margin-bottom: 16px;
   display: inline-block;
@@ -39,19 +39,19 @@
 
 .px-enterprise__module:hover .px-enterprise__icon {
   transform: translateY(-3px) scale(1.12);
-  color: #FFFFFF;
+  color: var(--text-title);
 }
 
 .px-enterprise__card-title {
   font-size: clamp(1.15rem, 1.6vw, 1.35rem);
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--text-title);
   margin-bottom: 10px;
 }
 
 .px-enterprise__card-desc {
   font-size: 0.94rem;
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--text-body);
   line-height: 1.6;
   margin-bottom: 20px;
 }
@@ -63,7 +63,7 @@
   gap: 10px;
   margin-top: auto;
   padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 1px solid rgba(31, 74, 58, 0.18);
 }
 
 .px-enterprise__bullet-list li {
@@ -72,11 +72,11 @@
   gap: 10px;
   font-size: 0.88rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--text-title);
 }
 
 .px-enterprise__bullet-list i {
-  color: #F7907E;
+  color: var(--fir-700);
   font-size: 1.05rem;
   flex-shrink: 0;
 }
@@ -87,7 +87,7 @@
   gap: clamp(32px, 5vw, 64px);
   align-items: center;
   padding-top: clamp(36px, 5vw, 56px);
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-top: 1px solid rgba(31, 74, 58, 0.22);
 }
 
 .px-enterprise__truck-stage {
@@ -103,14 +103,14 @@
   gap: 6px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--text-body);
   margin-top: 6px;
   pointer-events: none;
   user-select: none;
 }
 
 .px-enterprise__3d-hint i {
-  color: #F7907E;
+  color: var(--fir-700);
 }
 
 .px-enterprise__pilot-info {
@@ -122,13 +122,13 @@
 .px-enterprise__calc-title {
   font-size: clamp(1.45rem, 2.3vw, 1.95rem);
   font-weight: 900;
-  color: #FFFFFF;
+  color: var(--text-title);
   margin-bottom: 12px;
 }
 
 .px-enterprise__calc-desc {
   font-size: 0.96rem;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--text-body);
   line-height: 1.65;
   margin-bottom: 28px;
   max-width: 520px;
@@ -147,12 +147,12 @@
   font-weight: 800;
   background-color: var(--bg-white);
   color: #152A22;
-  border-color: #FFFFFF;
+  border-color: var(--text-title);
 }
 
 .px-enterprise__btn-affiliate:hover {
-  background-color: #F7907E;
-  border-color: #F7907E;
+  background-color: var(--fir-700);
+  border-color: var(--fir-700);
   color: #112A21;
 }
 

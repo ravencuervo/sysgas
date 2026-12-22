@@ -51,7 +51,7 @@
   width: 92px;
   height: 92px;
   border-radius: 50%;
-  border: 1.5px dashed #EE4129;
+  border: 1.5px dashed #0A9F6B;
   background-color: rgba(0, 0, 0, 0.2);
   display: flex;
   align-items: center;
@@ -77,7 +77,7 @@
 }
 
 .px-footer-ref__seal-text {
-  fill: #F7907E;
+  fill: #6FE0AE;
   font-family: var(--font-mono);
   font-size: 8.5px;
   font-weight: 800;
@@ -95,7 +95,7 @@
 }
 
 .px-footer-ref__seal-center i {
-  color: #EE4129;
+  color: #0A9F6B;
   font-size: 1.5rem;
   margin-bottom: 2px;
 }
@@ -170,14 +170,14 @@
 }
 
 .px-footer-ref__contact-item i {
-  color: #EE4129;
+  color: #0A9F6B;
   font-size: 1.15rem;
   width: 22px;
   flex-shrink: 0;
 }
 
 .px-footer-ref__contact-item strong {
-  color: #F7907E;
+  color: #6FE0AE;
   margin-right: 4px;
 }
 
@@ -205,7 +205,7 @@
 
 .px-footer-ref__social-btn:hover {
   background-color: #1F4A3A;
-  border-color: #EE4129;
+  border-color: #0A9F6B;
   color: #FFFFFF;
   transform: translateY(-2px);
 }
@@ -245,7 +245,7 @@
   user-select: none;
   cursor: default;
   display: inline-block;
-  color: #EE4129;
+  color: #0A9F6B;
 }
 
 /* Líneas Legales Centrales */
@@ -261,7 +261,7 @@
 .px-footer-ref__legal-sub {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #F7907E;
+  color: #6FE0AE;
   margin-bottom: 5px;
 }
 
@@ -294,7 +294,7 @@
 }
 
 .px-footer-ref__bottom-social a:hover {
-  color: #EE4129;
+  color: #0A9F6B;
   transform: translateY(-1px);
 }
 

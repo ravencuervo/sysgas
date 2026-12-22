@@ -84,7 +84,7 @@
 
 .login-split__point-icon,
 .login-split__points i {
-  color: #F7907E;
+  color: #6FE0AE;
   font-size: 1.1rem;
   flex-shrink: 0;
 }
@@ -102,7 +102,7 @@
 }
 
 .login-split__back:hover {
-  color: #F7907E;
+  color: #6FE0AE;
   transform: translateX(-2px);
 }
 
@@ -427,8 +427,14 @@
     grid-template-columns: 1fr;
   }
   .login-split__brand {
-    padding: 28px 20px;
-    gap: 24px;
+    padding: 20px 20px;
+    gap: 12px;
+  }
+  /* En celular el formulario va primero: se oculta el texto de marketing */
+  .login-split__copy,
+  .login-split__points,
+  .login-split__headline {
+    display: none;
   }
 }
 

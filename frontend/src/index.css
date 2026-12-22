@@ -17,7 +17,7 @@
   padding-bottom: var(--section-py);
   position: relative;
 }
-.section--white { background-color: var(--bg-white); }
+.section--white { background-color: var(--bg-smoke); }
 .section--alt   { background-color: var(--bg-smoke); }
 .section--smoke { background-color: var(--bg-smoke); }
 .section--jade  {

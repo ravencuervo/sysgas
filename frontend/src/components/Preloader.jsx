@@ -20,7 +20,7 @@ export function SysgasMark({ className = 'sp__mark' }) {
       />
       <path
         className="sp__flame"
-        fill="#EE4129"
+        fill="#0A9F6B"
         stroke="#EFE5D2"
         strokeWidth="6"
         strokeLinejoin="round"

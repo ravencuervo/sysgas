@@ -332,7 +332,7 @@ export default function CompanyPanel({ profile }) {
         <div className="adm__content" key={tab}>
           {(tab === 'vehiculos' || tab === 'cilindros') && <CompanyOperations profile={profile} section={tab} />}
           {tab !== 'vehiculos' && tab !== 'cilindros' && loadError && (
-            <div className="adm__notice" role="alert" style={{ backgroundColor: '#FDE1DA', borderLeftColor: '#B42318', color: '#8A1C12' }}>
+            <div className="adm__notice" role="alert" style={{ backgroundColor: '#D9F2E6', borderLeftColor: '#B42318', color: '#8A1C12' }}>
               <i className="bi bi-exclamation-triangle-fill" />
               <span>Sin conexión con backend ({loadError}). Inicia `backend` con `npm run dev`.</span>
             </div>

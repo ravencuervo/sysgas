@@ -8,8 +8,8 @@ import { useEffect, useRef } from 'react'
  * variant: 'hero' | 'panel' (fondo crema) · 'dark' (fondo verde abeto)
  */
 const INK = {
-  light: { line: [31, 74, 58], accent: [238, 65, 41] },
-  dark: { line: [239, 229, 210], accent: [247, 144, 126] },
+  light: { line: [31, 74, 58], accent: [10, 159, 107] },
+  dark: { line: [239, 229, 210], accent: [111, 224, 174] },
 }
 
 export default function HeroWaveGrid({ variant = 'hero' }) {

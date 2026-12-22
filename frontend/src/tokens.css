@@ -6,7 +6,7 @@
   /* ─── Paleta SYSGAS 60 · 30 · 10 ───
      60% Crema clásica (fondos y superficies)
      30% Verde abeto (marca, texto fuerte, bloques de contraste)
-     10% Rojo tomate (acciones principales y acentos) */
+     10% Verde jade (acciones principales y acentos) */
   --cream-50:   #F7F0E3;
   --cream-100:  #EFE5D2;
   --cream-200:  #E6D8BE;
@@ -19,10 +19,10 @@
   --fir-500:    #4A7A66;
   --fir-100:    #DCE5DC;
 
-  --tomato-600: #D2361F;
-  --tomato-500: #EE4129;
-  --tomato-300: #F7907E;
-  --tomato-100: #FDE1DA;
+  --tomato-600: #087F55;
+  --tomato-500: #0A9F6B;
+  --tomato-300: #6FE0AE;
+  --tomato-100: #D9F2E6;
 
   /* Alias heredados: los componentes existentes usan estos nombres */
   --jade-primary:   var(--fir-700);

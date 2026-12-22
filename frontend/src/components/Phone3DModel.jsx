@@ -36,7 +36,7 @@ export default function Phone3DModel() {
     keyLight.position.set(4, 5, 6)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0xEE4129, 1.4)
+    const fillLight = new THREE.DirectionalLight(0x0A9F6B, 1.4)
     fillLight.position.set(-5, -2, 4)
     scene.add(fillLight)
 

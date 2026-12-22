@@ -42,7 +42,7 @@
 .dashboard__nav-label { padding:0 12px; margin-bottom:14px; font-size:10px; color:#81a798; letter-spacing:2px; }
 .dashboard__sidebar nav { display:grid; gap:8px; }
 .dashboard__sidebar nav button,.dashboard__sidebar nav a,.dashboard__logout { display:flex; align-items:center; gap:12px; padding:14px 12px; border:0; border-radius:9px; background:transparent; color:#bcd7cc; font:inherit; font-size:13px; text-decoration:none; cursor:pointer; text-align:left; }
-.dashboard__sidebar nav .active { background:#1F4A3A; color:white; border-left:3px solid #EE4129; }
+.dashboard__sidebar nav .active { background:#1F4A3A; color:white; border-left:3px solid #0A9F6B; }
 .dashboard__sidebar nav button:hover,.dashboard__sidebar nav a:hover { background:#14543f; color:white; }
 .dashboard__sidebar nav i { font-size:17px; }
 .dashboard__sidebar nav button span { margin-left:auto; padding:2px 6px; border-radius:4px; background:#32ba85; color:#052f21; font-size:11px; }
