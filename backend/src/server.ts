@@ -47,7 +47,8 @@ async function requireAuth(req: IncomingMessage, allowedRoles: ReadonlyArray<Aut
 }
 
 async function resolveEmpresaId(profile: AuthProfile, candidate?: unknown): Promise<string> {
-  const explicit = optionalString(candidate, 64)
+  // Solo el super admin puede operar sobre otra empresa; los demás quedan en la suya.
+  const explicit = profile.rol === 'super_admin' ? optionalString(candidate, 64) : ''
   if (explicit) return explicit
   if (profile.empresa_id) return profile.empresa_id
   const emps = await sb<Array<{ id: string }>>('empresas_distribuidoras?select=id&estado=eq.activo&limit=1')
@@ -55,6 +56,19 @@ async function resolveEmpresaId(profile: AuthProfile, candidate?: unknown): Prom
     throw new HttpError(400, 'No hay una empresa distribuidora activa registrada.')
   }
   return emps[0].id
+}
+
+/** null = super admin (sin filtro); en otro caso, la empresa a la que pertenece el usuario. */
+async function empresaScope(profile: AuthProfile): Promise<string | null> {
+  if (profile.rol === 'super_admin') return null
+  return resolveEmpresaId(profile)
+}
+
+/** Ruta PostgREST de un registro por id, limitada a la empresa del usuario. */
+async function scopedById(profile: AuthProfile, table: string, id: string): Promise<string> {
+  const emp = await empresaScope(profile)
+  const base = `${table}?id=eq.${encodeURIComponent(id)}`
+  return emp ? `${base}&empresa_id=eq.${encodeURIComponent(emp)}` : base
 }
 
 /** Código de ticket único: TK-AAMMDD-XXXXXX (aleatorio, sin choques por milisegundo). */
@@ -189,16 +203,19 @@ const server = http.createServer(async (req, res) => {
 
     // ─── Resumen operativo (/admin, /panel, /gasero) ───
     if (req.method === 'GET' && pathname === '/api/admin/resumen') {
-      await requireAuth(req, ADMIN_AND_STAFF)
+      const user = await requireAuth(req, ADMIN_AND_STAFF)
+      // Cada usuario ve solo su empresa; el super admin ve todas.
+      const emp = await empresaScope(user)
+      const f = emp ? `&empresa_id=eq.${encodeURIComponent(emp)}` : ''
       const [afiliaciones, locales, lotes, pedidos, vehiculos, catalog, incidencias, notificaciones] = await Promise.all([
-        sb('solicitudes_afiliacion?select=*&order=created_at.desc&limit=100'),
-        sb('locales_dispensa?select=*&order=created_at.desc&limit=100'),
-        sb('lotes_balones?select=*&order=created_at.desc&limit=100'),
-        sb('pedidos?select=*,pedido_items(capacidad,cantidad,precio_unitario_pen,subtotal_pen)&order=created_at.desc&limit=100'),
-        sb('vehiculos_reparto?select=*&order=placa.asc&limit=100'),
+        emp ? Promise.resolve([]) : sb('solicitudes_afiliacion?select=*&order=created_at.desc&limit=100'),
+        sb(`locales_dispensa?select=*${f}&order=created_at.desc&limit=100`),
+        sb(`lotes_balones?select=*${f}&order=created_at.desc&limit=100`),
+        sb(`pedidos?select=*,pedido_items(capacidad,cantidad,precio_unitario_pen,subtotal_pen)${f}&order=created_at.desc&limit=200`),
+        sb(`vehiculos_reparto?select=*${f}&order=placa.asc&limit=100`),
         sb('productos_catalogo?select=*&order=capacidad.asc'),
-        sb('incidencias?select=*&order=created_at.desc&limit=50'),
-        sb('notificaciones?select=*&order=created_at.desc&limit=30'),
+        sb(`incidencias?select=*${f}&order=created_at.desc&limit=50`),
+        sb(emp ? `notificaciones?select=*&usuario_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=30` : 'notificaciones?select=*&order=created_at.desc&limit=30'),
       ])
       send(req, res, 200, { afiliaciones, locales, lotes, pedidos, vehiculos, catalog, incidencias, notificaciones })
       return
@@ -319,12 +336,12 @@ const server = http.createServer(async (req, res) => {
           if (parsed.longitud !== undefined) patch.longitud = parsed.longitud
         }
         if (b.estado !== undefined) patch.estado = requireEnum(b.estado, 'estado', ['activo', 'piloto', 'suspendido', 'inactivo'])
-        const rows = await sb<unknown[]>(`locales_dispensa?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        const rows = await sb<unknown[]>(await scopedById(user, 'locales_dispensa', id), { method: 'PATCH', body: patch })
         send(req, res, 200, rows[0] ?? null)
         return
       }
       if (req.method === 'DELETE' && id) {
-        await sb(`locales_dispensa?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        await sb(await scopedById(user, 'locales_dispensa', id), { method: 'DELETE', prefer: 'return=minimal' })
         send(req, res, 200, { ok: true })
         return
       }
@@ -417,7 +434,7 @@ const server = http.createServer(async (req, res) => {
         if (b.codigos_qr !== undefined) patch.codigos_qr = optionalString(b.codigos_qr, 300)
         if (b.ultima_prueba) patch.ultima_prueba = optionalString(b.ultima_prueba, 20)
 
-        const rows = await sb<unknown[]>(`lotes_balones?id=eq.${encodeURIComponent(id)}`, {
+        const rows = await sb<unknown[]>(await scopedById(user, 'lotes_balones', id), {
           method: 'PATCH',
           body: patch,
         })
@@ -425,7 +442,7 @@ const server = http.createServer(async (req, res) => {
         return
       }
       if (req.method === 'DELETE' && id) {
-        await sb(`lotes_balones?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        await sb(await scopedById(user, 'lotes_balones', id), { method: 'DELETE', prefer: 'return=minimal' })
         send(req, res, 200, { ok: true })
         return
       }
@@ -498,7 +515,8 @@ const server = http.createServer(async (req, res) => {
         if (b.peso_bruto_entrega_kg !== undefined && b.peso_bruto_entrega_kg !== null) patch.peso_bruto_entrega_kg = requireNumber(b.peso_bruto_entrega_kg, 'peso_bruto_entrega_kg', 0, 500)
         if (b.peso_neto_entrega_kg !== undefined && b.peso_neto_entrega_kg !== null) patch.peso_neto_entrega_kg = requireNumber(b.peso_neto_entrega_kg, 'peso_neto_entrega_kg', 0, 500)
 
-        const rows = await sb<unknown[]>(`pedidos?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        const rows = await sb<unknown[]>(await scopedById(user, 'pedidos', id), { method: 'PATCH', body: patch })
+        if (!rows.length) throw new HttpError(404, 'Pedido no encontrado en tu empresa.')
 
         if (b.capacidad !== undefined || b.cantidad !== undefined) {
           const itemPatch: Record<string, unknown> = {}
@@ -517,7 +535,7 @@ const server = http.createServer(async (req, res) => {
         return
       }
       if (req.method === 'DELETE' && id) {
-        await sb(`pedidos?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        await sb(await scopedById(user, 'pedidos', id), { method: 'DELETE', prefer: 'return=minimal' })
         send(req, res, 200, { ok: true })
         return
       }
@@ -635,12 +653,12 @@ const server = http.createServer(async (req, res) => {
           if (uniqueParts.length > 0) patch.descripcion = uniqueParts.join(' · ')
         }
         if (b.activo !== undefined) patch.activo = Boolean(b.activo)
-        const rows = await sb<unknown[]>(`vehiculos_reparto?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        const rows = await sb<unknown[]>(await scopedById(user, 'vehiculos_reparto', id), { method: 'PATCH', body: patch })
         send(req, res, 200, rows[0] ?? null)
         return
       }
       if (req.method === 'DELETE' && id) {
-        await sb(`vehiculos_reparto?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        await sb(await scopedById(user, 'vehiculos_reparto', id), { method: 'DELETE', prefer: 'return=minimal' })
         send(req, res, 200, { ok: true })
         return
       }
@@ -693,12 +711,12 @@ const server = http.createServer(async (req, res) => {
         const patch: Record<string, unknown> = {}
         if (b.estado !== undefined) patch.estado = requireEnum(b.estado, 'estado', ['abierta', 'resuelta'])
         if (b.descripcion !== undefined) patch.descripcion = requireString(b.descripcion, 'descripcion', 5, 2000)
-        const rows = await sb<unknown[]>(`incidencias?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+        const rows = await sb<unknown[]>(await scopedById(user, 'incidencias', id), { method: 'PATCH', body: patch })
         send(req, res, 200, rows[0] ?? null)
         return
       }
       if (req.method === 'DELETE' && id) {
-        await sb(`incidencias?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', prefer: 'return=minimal' })
+        await sb(await scopedById(user, 'incidencias', id), { method: 'DELETE', prefer: 'return=minimal' })
         send(req, res, 200, { ok: true })
         return
       }
