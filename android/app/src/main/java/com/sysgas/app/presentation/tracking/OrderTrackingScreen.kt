@@ -1,6 +1,27 @@
 package com.sysgas.app.presentation.tracking
 
-import androidx.compose.foundation.BorderStroke
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.core.content.ContextCompat
+import com.sysgas.app.ui.components.MapPin
+import com.sysgas.app.ui.components.OsmMap
+import android.net.Uri
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,306 +34,414 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Scale
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.sysgas.app.data.repository.OrderRepository
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sysgas.app.core.UiState
+import com.sysgas.app.domain.model.GasCapacity
+import com.sysgas.app.domain.model.Order
 import com.sysgas.app.domain.model.OrderStatus
+import com.sysgas.app.domain.model.PaymentMethod
+import com.sysgas.app.ui.components.EmptyState
+import com.sysgas.app.ui.components.SkeletonBlock
+import com.sysgas.app.ui.components.StateContent
+import com.sysgas.app.ui.components.SysgasCard
+import com.sysgas.app.ui.components.SysgasSecondaryButton
+import com.sysgas.app.ui.theme.Amber
+import com.sysgas.app.ui.theme.AmberSoft
+import com.sysgas.app.ui.theme.Danger
+import com.sysgas.app.ui.theme.Ink
+import com.sysgas.app.ui.theme.InkMuted
+import com.sysgas.app.ui.theme.InkSoft
+import com.sysgas.app.ui.theme.JadeBright
 import com.sysgas.app.ui.theme.JadeDark
 import com.sysgas.app.ui.theme.JadeDeepest
 import com.sysgas.app.ui.theme.JadeMint
+import com.sysgas.app.ui.theme.JadeNight
 import com.sysgas.app.ui.theme.JadePrimary
+import com.sysgas.app.ui.theme.Line
+import com.sysgas.app.ui.theme.SysgasTheme
 
-private data class ShalomStep(
-    val title: String,
-    val subtitle: String
-)
+/**
+ * Número de la central SYSGAS (formato +519XXXXXXXX). Vacío = no se muestra el botón "Llamar".
+ * PENDIENTE: completar con el número real de atención.
+ */
+private const val SUPPORT_PHONE = ""
 
 @Composable
 fun OrderTrackingScreen(
-    onNavigateToWeight: () -> Unit = {}
+    onNavigateToWeight: (GasCapacity) -> Unit,
+    onOrderNow: () -> Unit,
+    viewModel: TrackingViewModel = viewModel(),
 ) {
-    val orderRepository = remember { OrderRepository() }
-    val activeOrder by orderRepository.activeOrder.collectAsState()
-    val orders by orderRepository.orders.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        orderRepository.refreshOrders()
+    // Pedir permiso de notificaciones (Android 13+) solo cuando hay un pedido que seguir.
+    val hasActiveOrder = (state.order as? UiState.Success)?.data?.status?.isActive == true
+    var askedNotifications by rememberSaveable { mutableStateOf(false) }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(hasActiveOrder) {
+        if (hasActiveOrder && !askedNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            askedNotifications = true
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
-    val currentOrder = activeOrder ?: orders.firstOrNull()
-    val currentStepIndex = when (currentOrder?.status) {
-        OrderStatus.PENDING -> 0
-        OrderStatus.CONFIRMED, OrderStatus.IN_TRANSIT -> 1
-        OrderStatus.ARRIVING -> 2
-        OrderStatus.DELIVERED -> 3
-        else -> 0
-    }
-
-    val steps = listOf(
-        ShalomStep("Pedido registrado", "Tu solicitud fue recibida por la distribuidora."),
-        ShalomStep("En camino", "El repartidor salió hacia tu domicilio."),
-        ShalomStep("Llegada al domicilio", "La unidad está en la puerta de tu casa."),
-        ShalomStep("Entregado", "Balón entregado y verificado.")
+    TrackingContent(
+        state = state,
+        onRetry = viewModel::retry,
+        onOpenWeight = onNavigateToWeight,
+        mapSlot = { pin ->
+            OsmMap(pins = listOf(pin), zoom = 16.5, description = "Mapa con tu punto de entrega", modifier = Modifier.fillMaxSize())
+        },
+        onOrderNow = onOrderNow,
+        onCall = if (SUPPORT_PHONE.isBlank()) null else {
+            { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$SUPPORT_PHONE"))) }
+        },
     )
+}
 
-    LazyColumn(
+@Composable
+fun TrackingContent(
+    state: TrackingUiState,
+    onRetry: () -> Unit,
+    onOpenWeight: (GasCapacity) -> Unit,
+    onOrderNow: () -> Unit,
+    onCall: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    mapSlot: @Composable (MapPin) -> Unit = {},
+) {
+    StateContent(
+        state = state.order,
+        onRetry = onRetry,
+        loading = {
+            Column(Modifier.padding(SysgasTheme.spacing.lg), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SkeletonBlock(height = 220.dp)
+                SkeletonBlock(height = 160.dp)
+            }
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) { order ->
+        if (order == null) {
+            EmptyState(
+                title = "Aún no tienes pedidos",
+                body = "Pide tu balón y aquí verás cuándo llega.",
+                action = { SysgasSecondaryButton(text = "Pedir un balón", onClick = onOrderNow) },
+                modifier = Modifier.padding(SysgasTheme.spacing.lg),
+            )
+        } else {
+            TrackingDetails(order, state.offline, state.lastSyncedAt, onOpenWeight, onCall, onOrderNow, mapSlot)
+        }
+    }
+}
+
+@Composable
+private fun TrackingDetails(
+    order: Order,
+    offline: Boolean,
+    lastSyncedAt: Long?,
+    onOpenWeight: (GasCapacity) -> Unit,
+    onCall: (() -> Unit)?,
+    onOrderNow: () -> Unit,
+    mapSlot: @Composable (MapPin) -> Unit,
+) {
+    val spacing = SysgasTheme.spacing
+    Column(
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6FAF7)),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 90.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = spacing.xxl),
     ) {
-        item {
-            Surface(
-                color = JadeDeepest,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "SEGUIMIENTO DE PEDIDO",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = Color(0xFFA3F5DC),
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = currentOrder?.ticketCode ?: "Sin pedidos activos",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            color = Color.White,
-                            fontWeight = FontWeight.Black
-                        )
-                    )
-                    if (currentOrder != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = null,
-                                tint = Color(0xFFA3F5DC),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Tiempo estimado de llegada: ~20 min",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            )
-                        }
-                    }
+        if (offline) OfflineBanner(lastSyncedAt)
+        RouteHero(order)
+
+        Column(Modifier.padding(horizontal = spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            if (order.deliveryLat != null && order.deliveryLng != null && order.status.isActive) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(MaterialTheme.shapes.large),
+                ) {
+                    mapSlot(MapPin(order.deliveryLat, order.deliveryLng, "Punto de entrega"))
                 }
             }
-        }
 
-        if (currentOrder == null) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+            SysgasCard(title = "Avance del pedido") {
+                StatusSteps(order.status)
+            }
+
+            SysgasCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(JadeMint, CircleShape),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.ReceiptLong,
-                            contentDescription = null,
-                            tint = JadePrimary,
-                            modifier = Modifier.size(40.dp)
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Icon(Icons.Outlined.LocalShipping, contentDescription = null, tint = JadeDark)
+                    }
+                    Spacer(Modifier.width(spacing.md))
+                    Column(Modifier.weight(1f)) {
+                        Text("Central SYSGAS Puno", style = MaterialTheme.typography.titleSmall, color = Ink)
+                        Text("Te avisamos cuando el repartidor salga", style = MaterialTheme.typography.bodySmall, color = InkMuted)
+                    }
+                }
+                if (onCall != null) SysgasSecondaryButton(
+                    text = "Llamar",
+                    onClick = onCall,
+                    leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
+                )
+            }
+
+            Surface(shape = MaterialTheme.shapes.medium, color = AmberSoft) {
+                Row(Modifier.padding(spacing.lg), verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Outlined.Payments, contentDescription = null, tint = Amber, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(spacing.md))
+                    Column {
                         Text(
-                            text = "No tienes pedidos en curso",
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F2E22)
+                            "Ten listo ${order.formattedTotal} · ${order.paymentMethod.displayName}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Ink,
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Cuando realices un pedido desde Inicio, aquí verás el avance paso a paso.",
+                            "Pagas solo después de verificar el peso en tu puerta.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = InkSoft,
                         )
                     }
                 }
             }
-        } else {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(2.dp)
-                ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text(
-                            text = "Estado del envío",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F2E22)
-                            )
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
 
-                        steps.forEachIndexed { index, step ->
-                            val isDone = index <= currentStepIndex
-                            val isCurrent = index == currentStepIndex
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isDone) JadePrimary else Color(0xFFE2E8F0)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (isDone) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        } else {
-                                            Text(
-                                                text = "${index + 1}",
-                                                color = Color(0xFF64748B),
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 12.sp
-                                            )
-                                        }
-                                    }
-                                    if (index < steps.lastIndex) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(3.dp)
-                                                .height(34.dp)
-                                                .background(
-                                                    if (index < currentStepIndex) JadePrimary else Color(0xFFE2E8F0)
-                                                )
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(modifier = Modifier.padding(bottom = 18.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = step.title,
-                                            fontWeight = if (isCurrent) FontWeight.Black else FontWeight.Bold,
-                                            color = if (isDone) JadeDark else Color(0xFF64748B),
-                                            fontSize = 15.sp
-                                        )
-                                        if (isCurrent) {
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Surface(
-                                                color = JadeMint,
-                                                shape = RoundedCornerShape(6.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Actual",
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        color = JadeDark,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Text(
-                                        text = step.subtitle,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = Color(0xFF64748B)
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = JadePrimary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "Dirección de entrega",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = Color.Gray)
-                                )
-                                Text(
-                                    text = currentOrder.addressText,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F2E22)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocalShipping, contentDescription = null, tint = JadePrimary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "Total del pedido",
-                                    style = MaterialTheme.typography.labelSmall.copy(color = Color.Gray)
-                                )
-                                Text(
-                                    text = "${currentOrder.formattedTotal} · ${currentOrder.paymentMethod.displayName}",
-                                    fontWeight = FontWeight.Bold,
-                                    color = JadeDark
-                                )
-                            }
-                        }
-                    }
-                }
+            SysgasSecondaryButton(
+                text = "Verificar el peso con la balanza",
+                onClick = { onOpenWeight(order.capacity) },
+                leadingIcon = { Icon(Icons.Outlined.Scale, contentDescription = null) },
+            )
+            if (!order.status.isActive) {
+                SysgasSecondaryButton(text = "Pedir otra vez", onClick = onOrderNow)
             }
         }
+    }
+}
+
+@Composable
+private fun OfflineBanner(lastSyncedAt: Long?) {
+    val time = lastSyncedAt?.let { java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(it)) }
+    Surface(color = AmberSoft, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = Amber, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (time != null) "Sin conexión · datos de las $time" else "Sin conexión · mostrando lo último guardado",
+                style = MaterialTheme.typography.labelMedium,
+                color = Ink,
+            )
+        }
+    }
+}
+
+/** Cabecera oscura con el recorrido dibujado (sin depender de una clave de mapas). */
+@Composable
+private fun RouteHero(order: Order) {
+    val progress = when (order.status) {
+        OrderStatus.PENDING -> 0.08f
+        OrderStatus.CONFIRMED -> 0.25f
+        OrderStatus.IN_TRANSIT -> 0.6f
+        OrderStatus.ARRIVING, OrderStatus.DELIVERED -> 1f
+        OrderStatus.CANCELLED -> 0f
+    }
+    val pulse = rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Restart),
+        label = "pulseValue",
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(JadeDeepest)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "Pedido ${order.ticketCode}",
+            style = MaterialTheme.typography.labelMedium,
+            color = JadeBright,
+        )
+        Text(
+            text = when {
+                order.status == OrderStatus.CANCELLED -> "Pedido cancelado"
+                order.status == OrderStatus.DELIVERED -> "Entregado"
+                order.etaMinutes != null -> "Llega en ~${order.etaMinutes} min"
+                else -> order.status.label
+            },
+            style = MaterialTheme.typography.headlineMedium,
+            color = if (order.status == OrderStatus.CANCELLED) Danger.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            "${order.quantity} × balón ${order.capacity.label} · ${order.addressText}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
+        )
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .semantics { contentDescription = "Recorrido del repartidor: ${order.status.label}" },
+        ) {
+            val start = Offset(size.width * 0.08f, size.height * 0.75f)
+            val end = Offset(size.width * 0.92f, size.height * 0.3f)
+            val path = Path().apply {
+                moveTo(start.x, start.y)
+                cubicTo(size.width * 0.35f, size.height * 0.95f, size.width * 0.55f, size.height * 0.05f, end.x, end.y)
+            }
+            // Calles de fondo
+            for (i in 1..4) {
+                val y = size.height * i / 5f
+                drawLine(JadeNight, Offset(0f, y), Offset(size.width, y), strokeWidth = 2f)
+            }
+            drawPath(
+                path,
+                color = JadeBright.copy(alpha = 0.35f),
+                style = Stroke(width = 6f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 14f))),
+            )
+            val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
+            val traveled = Path()
+            measure.getSegment(0f, measure.length * progress, traveled, true)
+            drawPath(traveled, color = JadeBright, style = Stroke(width = 8f, cap = StrokeCap.Round))
+
+            // Casa del cliente
+            drawCircle(color = AmberSoft, radius = 14f, center = end)
+            drawCircle(color = Amber, radius = 8f, center = end)
+
+            // Camión con pulso (la animación se lee solo en la fase de dibujo)
+            val truck = measure.getPosition(measure.length * progress)
+            val p = pulse.value
+            drawCircle(color = JadeBright.copy(alpha = (1f - p) * 0.5f), radius = 12f + 24f * p, center = truck)
+            drawCircle(color = JadeBright, radius = 11f, center = truck)
+            drawCircle(color = JadeDeepest, radius = 4f, center = truck)
+        }
+    }
+}
+
+@Composable
+private fun StatusSteps(status: OrderStatus) {
+    val steps = listOf(
+        OrderStatus.PENDING to "Pedido recibido",
+        OrderStatus.CONFIRMED to "Confirmado por la distribuidora",
+        OrderStatus.IN_TRANSIT to "Repartidor en camino",
+        OrderStatus.ARRIVING to "En tu puerta · pesaje",
+        OrderStatus.DELIVERED to "Entregado y pagado",
+    )
+    val currentIndex = steps.indexOfFirst { it.first == status }
+    if (status == OrderStatus.CANCELLED) {
+        Text("Este pedido fue cancelado. Si no lo pediste cancelar, llámanos.", color = Danger, style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    Column {
+        steps.forEachIndexed { index, (_, label) ->
+            val done = index < currentIndex || status == OrderStatus.DELIVERED
+            val current = index == currentIndex && status != OrderStatus.DELIVERED
+            Row(verticalAlignment = Alignment.Top) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .background(
+                                when {
+                                    done -> JadePrimary
+                                    current -> JadeMint
+                                    else -> Line
+                                },
+                                CircleShape,
+                            ),
+                    ) {
+                        if (done) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
+                        if (current) Box(Modifier.size(10.dp).background(JadePrimary, CircleShape))
+                    }
+                    if (index < steps.lastIndex) {
+                        Box(
+                            Modifier
+                                .width(2.dp)
+                                .height(22.dp)
+                                .background(if (done) JadePrimary else Line),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    label,
+                    style = if (current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                    color = if (done || current) Ink else InkMuted,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .semantics {
+                            contentDescription = label + when {
+                                done -> ", completado"
+                                current -> ", en curso"
+                                else -> ", pendiente"
+                            }
+                        },
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 1000)
+@Composable
+private fun TrackingPreview() {
+    SysgasTheme {
+        TrackingContent(
+            state = TrackingUiState(
+                UiState.Success(
+                    Order(
+                        id = "1", ticketCode = "TK-261221-AB12CD", customerName = "Rosa", customerPhone = "951234567",
+                        addressText = "Jr. Lima 342", addressReference = "", city = "Puno",
+                        capacity = GasCapacity.KG10, quantity = 1, totalPen = 48.0,
+                        paymentMethod = PaymentMethod.CASH, status = OrderStatus.IN_TRANSIT,
+                        createdAt = "2026-12-21 10:30", deliveryLat = null, deliveryLng = null, etaMinutes = 12,
+                    ),
+                ),
+            ),
+            onRetry = {}, onOpenWeight = {}, onOrderNow = {}, onCall = {},
+            mapSlot = { Box(Modifier.fillMaxSize().background(JadeMint)) },
+        )
     }
 }

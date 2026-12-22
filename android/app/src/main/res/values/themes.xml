@@ -4,5 +4,11 @@
         <item name="android:statusBarColor">#062118</item>
         <item name="android:navigationBarColor">#062118</item>
     </style>
-</resources>
 
+    <!-- Pantalla de inicio: se muestra mientras se recupera la sesión guardada. -->
+    <style name="Theme.SYSGAS.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/jade_deepest</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SYSGAS</item>
+    </style>
+</resources>

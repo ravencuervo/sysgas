@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Balón de gas con llama. Todo dentro de la zona segura (círculo de 66 dp) del ícono adaptable. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Icono de llama/energía representativo de SYSGAS -->
+    <!-- Válvula -->
     <path
-        android:fillColor="#FF9800"
-        android:pathData="M54,24 C50,34 42,42 42,54 C42,67.25 52.75,78 66,78 C79.25,78 90,67.25 90,54 C90,40 76,32 70,26 C68,34 62,38 56,40 C56,34 54,24 54,24 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M47,29 H61 V34 H58 V39 H50 V34 H47 Z" />
+    <!-- Cuerpo del balón con la llama recortada -->
     <path
-        android:fillColor="#FFEB3B"
-        android:pathData="M54,46 C51,52 48,56 48,62 C48,68.63 53.37,74 60,74 C66.63,74 72,68.63 72,62 C72,55 64,50 60,46 C59,50 56,52 54,53 C54,50 54,46 54,46 Z" />
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M46,38 H62 A8,8 0 0 1 70,46 V73 A7,7 0 0 1 63,80 H45 A7,7 0 0 1 38,73 V46 A8,8 0 0 1 46,38 Z M54,46 C54,46 45,54.5 45,62.5 C45,67.8 49,72 54,72 C59,72 63,67.8 63,62.5 C63,58.4 60.8,55.2 58.6,53 C58.6,56.2 57,58.4 55.2,59 C56.4,54.6 54,46 54,46 Z" />
+    <!-- Base -->
+    <path
+        android:fillColor="#3DDC97"
+        android:pathData="M42,80 H66 V83 A2,2 0 0 1 64,85 H44 A2,2 0 0 1 42,83 Z" />
 </vector>

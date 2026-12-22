@@ -1,6 +1,10 @@
 package com.sysgas.app.presentation.auth
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,38 +15,32 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Scale
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,430 +48,309 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sysgas.app.R
-import com.sysgas.app.core.network.SupabaseClientProvider
-import com.sysgas.app.ui.theme.JadePrimary
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.auth.status.SessionStatus
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import com.sysgas.app.ui.components.SysgasPrimaryButton
+import com.sysgas.app.ui.components.SysgasSecondaryButton
+import com.sysgas.app.ui.components.SysgasTextButton
+import com.sysgas.app.ui.theme.Danger
+import com.sysgas.app.ui.theme.DangerSoft
+import com.sysgas.app.ui.theme.InkMuted
+import com.sysgas.app.ui.theme.InkSoft
+import com.sysgas.app.ui.theme.JadeBright
+import com.sysgas.app.ui.theme.JadeDark
+import com.sysgas.app.ui.theme.JadeDeepest
+import com.sysgas.app.ui.theme.JadeMint
+import com.sysgas.app.ui.theme.SysgasTheme
 
 @Composable
-fun LoginScreen(
-    onLoginSuccess: () -> Unit
-) {
-    val client = remember { SupabaseClientProvider.client }
-    val sessionStatus by client.auth.sessionStatus.collectAsState()
-    val coroutineScope = rememberCoroutineScope()
-
-    var isSignUpMode by remember { mutableStateOf(false) }
-    var fullName by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var infoMessage by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(sessionStatus) {
-        if (sessionStatus is SessionStatus.Authenticated) {
-            onLoginSuccess()
-        }
-    }
-
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = Color.White,
-        unfocusedTextColor = Color.White,
-        focusedBorderColor = JadePrimary,
-        unfocusedBorderColor = Color.White.copy(alpha = 0.35f),
-        focusedLabelColor = Color(0xFF90D5B7),
-        unfocusedLabelColor = Color.White.copy(alpha = 0.72f),
-        cursorColor = JadePrimary
+fun LoginScreen(viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory)) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LoginContent(
+        state = state,
+        onNameChange = viewModel::onNameChange,
+        onPhoneChange = viewModel::onPhoneChange,
+        onEmailChange = viewModel::onEmailChange,
+        onPasswordChange = viewModel::onPasswordChange,
+        onModeChange = viewModel::setMode,
+        onSubmit = viewModel::submit,
+        onGoogle = viewModel::signInWithGoogle,
     )
+}
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(id = R.drawable.fondo_app),
-            contentDescription = "Fondo Puno Lago Titicaca",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.35f),
-                            Color.Black.copy(alpha = 0.72f),
-                            Color.Black.copy(alpha = 0.95f)
-                        )
-                    )
-                )
-        )
+@Composable
+fun LoginContent(
+    state: LoginUiState,
+    onNameChange: (String) -> Unit,
+    onPhoneChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onModeChange: (LoginMode) -> Unit,
+    onSubmit: () -> Unit,
+    onGoogle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = SysgasTheme.spacing
+    Box(modifier.fillMaxSize().background(JadeDeepest)) {
+        // Foto del lago arriba, fundida con el verde oscuro.
+        Box(Modifier.fillMaxWidth().height(340.dp)) {
+            Image(
+                painter = painterResource(R.drawable.fondo_app),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(JadeDeepest.copy(alpha = 0.35f), JadeDeepest))),
+            )
+        }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .statusBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState()),
         ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = JadeBright, modifier = Modifier.size(30.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("SYSGAS", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                }
+                Spacer(Modifier.height(72.dp))
+                Text(
+                    "Tu gas, pesado\nen tu puerta.",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = Color.White,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    "Pide en Puno y paga al recibir, después de verificar el peso.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.8f),
+                )
+            }
+
             Surface(
-                color = Color.White.copy(alpha = 0.20f),
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.padding(top = 12.dp)
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.md)
+                    .padding(bottom = spacing.lg),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Place,
-                        contentDescription = null,
-                        tint = JadePrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Lago Titicaca · Puno",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp
-                        )
+                AnimatedContent(
+                    targetState = state.mode,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "loginMode",
+                ) { mode ->
+                    LoginForm(
+                        mode = mode,
+                        state = state,
+                        onNameChange = onNameChange,
+                        onPhoneChange = onPhoneChange,
+                        onEmailChange = onEmailChange,
+                        onPasswordChange = onPasswordChange,
+                        onModeChange = onModeChange,
+                        onSubmit = onSubmit,
+                        onGoogle = onGoogle,
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.sysgas_logo_white),
-                    contentDescription = "SYSGAS Logo",
-                    modifier = Modifier.size(76.dp)
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "SYSGAS",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Black,
-                        color = Color.White,
-                        fontSize = 28.sp,
-                        letterSpacing = 1.sp
-                    )
-                )
-                Text(
-                    text = if (isSignUpMode) "Crear cuenta de cliente" else "Inicia sesión para pedir gas",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = Color(0xFFD1D5DB),
-                        textAlign = TextAlign.Center,
-                        fontSize = 14.sp
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (isSignUpMode) {
-                    OutlinedTextField(
-                        value = fullName,
-                        onValueChange = { fullName = it },
-                        label = { Text("Nombre completo") },
-                        singleLine = true,
-                        colors = fieldColors,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = phone,
-                        onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(12) },
-                        label = { Text("Teléfono / Celular") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        colors = fieldColors,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it.trim() },
-                    label = { Text("Correo electrónico") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    colors = fieldColors,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("Contraseña") },
-                    singleLine = true,
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        IconButton(onClick = { showPassword = !showPassword }) {
-                            Icon(
-                                imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.8f)
-                            )
-                        }
-                    },
-                    colors = fieldColors,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        color = Color(0xFF7F1D1D).copy(alpha = 0.85f),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = errorMessage!!,
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-
-                if (infoMessage != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        color = JadePrimary.copy(alpha = 0.25f),
-                        border = BorderStroke(1.dp, JadePrimary),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = infoMessage!!,
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Button(
-                    onClick = {
-                        errorMessage = null
-                        infoMessage = null
-                        if (email.isBlank() || password.length < 6) {
-                            errorMessage = "Ingresa un correo válido y una contraseña de al menos 6 caracteres."
-                            return@Button
-                        }
-                        if (isSignUpMode && fullName.isBlank()) {
-                            errorMessage = "Ingresa tu nombre completo para crear tu cuenta."
-                            return@Button
-                        }
-                        isLoading = true
-                        coroutineScope.launch {
-                            try {
-                                if (isSignUpMode) {
-                                    val parts = fullName.trim().split(" ", limit = 2)
-                                    client.auth.signUpWith(Email) {
-                                        this.email = email
-                                        this.password = password
-                                        this.data = buildJsonObject {
-                                            put("full_name", fullName.trim())
-                                            put("nombres", parts.getOrElse(0) { fullName.trim() })
-                                            put("apellidos", parts.getOrElse(1) { "" })
-                                            if (phone.isNotBlank()) put("telefono", phone.trim())
-                                        }
-                                    }
-                                    if (client.auth.currentUserOrNull() != null) {
-                                        onLoginSuccess()
-                                    } else {
-                                        infoMessage = "Cuenta creada. Revisa tu correo para confirmar e iniciar sesión."
-                                        isSignUpMode = false
-                                    }
-                                } else {
-                                    client.auth.signInWith(Email) {
-                                        this.email = email
-                                        this.password = password
-                                    }
-                                    onLoginSuccess()
-                                }
-                            } catch (e: Exception) {
-                                errorMessage = translateAuthError(e)
-                            } finally {
-                                isLoading = false
-                            }
-                        }
-                    },
-                    enabled = !isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = JadePrimary,
-                        contentColor = Color.White
-                    )
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            color = Color.White,
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            text = if (isSignUpMode) "Crear cuenta" else "Ingresar",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = Color.White.copy(alpha = 0.25f)
-                    )
-                    Text(
-                        text = "o",
-                        color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = Color.White.copy(alpha = 0.25f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                OutlinedButton(
-                    onClick = {
-                        errorMessage = null
-                        infoMessage = null
-                        isLoading = true
-                        coroutineScope.launch {
-                            try {
-                                client.auth.signInWith(Google)
-                            } catch (e: Exception) {
-                                errorMessage = translateAuthError(e)
-                            } finally {
-                                isLoading = false
-                            }
-                        }
-                    },
-                    enabled = !isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color.White,
-                        contentColor = Color(0xFF0A1B14)
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccountCircle,
-                        contentDescription = null,
-                        tint = Color(0xFF0A1B14),
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Continuar con Google",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0A1B14)
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                TextButton(
-                    onClick = {
-                        isSignUpMode = !isSignUpMode
-                        errorMessage = null
-                        infoMessage = null
-                    }
-                ) {
-                    Text(
-                        text = if (isSignUpMode) {
-                            "¿Ya tienes cuenta? Inicia sesión"
-                        } else {
-                            "¿No tienes cuenta? Regístrate gratis"
-                        },
-                        color = Color(0xFF90D5B7),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Garantía de peso con balanza digital a domicilio.",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = Color(0xFF9CA3AF),
-                        textAlign = TextAlign.Center
-                    )
-                )
             }
         }
     }
 }
 
-private fun translateAuthError(error: Exception): String {
-    val msg = error.message.orEmpty().lowercase()
-    return when {
-        "invalid login" in msg || "invalid_credentials" in msg ->
-            "Correo o contraseña incorrectos."
-        "already registered" in msg || "user_already_exists" in msg ->
-            "Este correo ya está registrado. Inicia sesión."
-        "email not confirmed" in msg ->
-            "Confirma tu correo electrónico antes de ingresar."
-        "provider is not enabled" in msg ->
-            "El inicio con Google aún no está habilitado en Supabase."
-        else -> "No se pudo completar la autenticación. Verifica tu conexión."
+@Composable
+private fun LoginForm(
+    mode: LoginMode,
+    state: LoginUiState,
+    onNameChange: (String) -> Unit,
+    onPhoneChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onModeChange: (LoginMode) -> Unit,
+    onSubmit: () -> Unit,
+    onGoogle: () -> Unit,
+) {
+    var showPassword by rememberSaveable { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            when (mode) {
+                LoginMode.SIGN_IN -> "Inicia sesión"
+                LoginMode.SIGN_UP -> "Crea tu cuenta"
+                LoginMode.RESET -> "Recupera tu contraseña"
+            },
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (mode == LoginMode.RESET) {
+            Text(
+                "Escribe tu correo y te enviaremos un enlace para crear una nueva contraseña.",
+                style = MaterialTheme.typography.bodySmall,
+                color = InkMuted,
+            )
+        }
+
+        if (mode == LoginMode.SIGN_UP) {
+            OutlinedTextField(
+                value = state.fullName,
+                onValueChange = onNameChange,
+                label = { Text("Nombre completo") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = state.phone,
+                onValueChange = onPhoneChange,
+                label = { Text("Celular (opcional)") },
+                prefix = { Text("+51 ") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        OutlinedTextField(
+            value = state.email,
+            onValueChange = onEmailChange,
+            label = { Text("Correo electrónico") },
+            singleLine = true,
+            isError = state.email.isNotEmpty() && !state.emailValid,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = if (mode == LoginMode.RESET) ImeAction.Done else ImeAction.Next,
+            ),
+            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        if (mode != LoginMode.RESET) {
+            OutlinedTextField(
+                value = state.password,
+                onValueChange = onPasswordChange,
+                label = { Text("Contraseña") },
+                singleLine = true,
+                supportingText = if (mode == LoginMode.SIGN_UP) ({ Text("Mínimo 6 caracteres") }) else null,
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = if (showPassword) "Ocultar contraseña" else "Mostrar contraseña",
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        AnimatedVisibility(visible = state.error != null) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = DangerSoft,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Text(state.error.orEmpty(), color = Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
+            }
+        }
+        AnimatedVisibility(visible = state.info != null) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = JadeMint,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Outlined.Info, contentDescription = null, tint = JadeDark, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(state.info.orEmpty(), color = JadeDark, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
+        SysgasPrimaryButton(
+            text = when (mode) {
+                LoginMode.SIGN_IN -> "Ingresar"
+                LoginMode.SIGN_UP -> "Crear cuenta"
+                LoginMode.RESET -> "Enviar enlace"
+            },
+            onClick = onSubmit,
+            enabled = state.canSubmit,
+            loading = state.loading,
+        )
+
+        when (mode) {
+            LoginMode.SIGN_IN -> {
+                SysgasTextButton(
+                    text = "¿Olvidaste tu contraseña?",
+                    onClick = { onModeChange(LoginMode.RESET) },
+                    modifier = Modifier.align(Alignment.End),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HorizontalDivider(Modifier.weight(1f))
+                    Text("  o  ", style = MaterialTheme.typography.labelMedium, color = InkMuted)
+                    HorizontalDivider(Modifier.weight(1f))
+                }
+                SysgasSecondaryButton(text = "Continuar con Google", onClick = onGoogle, enabled = !state.loading)
+                SysgasTextButton(
+                    text = "¿No tienes cuenta? Regístrate gratis",
+                    onClick = { onModeChange(LoginMode.SIGN_UP) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
+            LoginMode.SIGN_UP, LoginMode.RESET -> SysgasTextButton(
+                text = "Ya tengo cuenta · Iniciar sesión",
+                onClick = { onModeChange(LoginMode.SIGN_IN) },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Icon(Icons.Outlined.Scale, contentDescription = null, tint = InkSoft, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "Garantía de peso en cada entrega",
+                style = MaterialTheme.typography.labelSmall,
+                color = InkSoft,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun LoginPreview() {
+    SysgasTheme {
+        LoginContent(
+            state = LoginUiState(email = "rosa@correo.pe", password = "secreto1"),
+            onNameChange = {}, onPhoneChange = {}, onEmailChange = {}, onPasswordChange = {},
+            onModeChange = {}, onSubmit = {}, onGoogle = {},
+        )
     }
 }

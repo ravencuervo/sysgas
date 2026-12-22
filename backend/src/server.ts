@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import { type AuthProfile, sb, verifyUserToken } from './supabase.js'
 import {
@@ -54,6 +55,34 @@ async function resolveEmpresaId(profile: AuthProfile, candidate?: unknown): Prom
     throw new HttpError(400, 'No hay una empresa distribuidora activa registrada.')
   }
   return emps[0].id
+}
+
+/** Código de ticket único: TK-AAMMDD-XXXXXX (aleatorio, sin choques por milisegundo). */
+function newTicketCode(): string {
+  const d = new Date()
+  const ymd = `${String(d.getUTCFullYear()).slice(-2)}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`
+  const rand = randomBytes(4).readUInt32BE(0).toString(36).toUpperCase().padStart(6, '0').slice(-6)
+  return `TK-${ymd}-${rand}`
+}
+
+/**
+ * Precio unitario oficial: primero el inventario activo de la empresa, si no el catálogo.
+ * El teléfono nunca decide el precio.
+ */
+async function resolveUnitPrice(empresaId: string, capacidad: string): Promise<number> {
+  const inv = await sb<Array<{ precio_pen: number | string }>>(
+    `inventario_empresa?select=precio_pen&empresa_id=eq.${encodeURIComponent(empresaId)}&capacidad=eq.${encodeURIComponent(capacidad)}&activo=eq.true&limit=1`,
+  )
+  const fromInventory = Number(inv[0]?.precio_pen)
+  if (Number.isFinite(fromInventory) && fromInventory > 0) return fromInventory
+
+  const cat = await sb<Array<{ precio_venta_pen: number | string }>>(
+    `productos_catalogo?select=precio_venta_pen&capacidad=eq.${encodeURIComponent(capacidad)}&disponible_en_puno=eq.true&limit=1`,
+  )
+  const fromCatalog = Number(cat[0]?.precio_venta_pen)
+  if (Number.isFinite(fromCatalog) && fromCatalog > 0) return fromCatalog
+
+  throw new HttpError(400, `No hay precio vigente para el balón de ${capacidad}.`)
 }
 
 function normalizeMetodoPago(value: unknown): 'efectivo' | 'yape' | 'plin' | 'tarjeta' {
@@ -411,7 +440,7 @@ const server = http.createServer(async (req, res) => {
         const empresaId = await resolveEmpresaId(user, b.empresa_id)
         const total = requireNumber(b.total_pedido_pen ?? 46, 'total_pedido_pen', 1, 100000)
         const cantidad = Math.round(requireNumber(b.cantidad ?? 1, 'cantidad', 1, 100))
-        const ticket = optionalString(b.codigo_ticket, 32) || `TK-${Date.now().toString().slice(-6)}`
+        const ticket = optionalString(b.codigo_ticket, 30) || newTicketCode()
         const rows = await sb<Array<{ id: string }>>('pedidos', {
           method: 'POST',
           body: {
@@ -508,11 +537,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/mobile/pedidos') {
       const user = await requireAuth(req, ['cliente_comun', ...ADMIN_AND_STAFF])
       const b = await readJson(req)
-      const total = requireNumber(b.total_pedido_pen ?? 48, 'total_pedido_pen', 1, 100000)
-      const cantidad = Math.round(requireNumber(b.cantidad ?? 1, 'cantidad', 1, 50))
-      const ticket = `TK-${Date.now().toString().slice(-6)}`
+      const cantidad = Math.round(requireNumber(b.cantidad ?? 1, 'cantidad', 1, 10))
+      const capacidad = normalizeCapacidad(b.capacidad ?? '10kg')
+      const ticket = newTicketCode()
       const metodoPago = normalizeMetodoPago(b.metodo_pago)
       const empresaId = await resolveEmpresaId(user, b.empresa_id)
+      // El total lo calcula el servidor; se ignora cualquier total enviado por el teléfono.
+      const precioUnitario = await resolveUnitPrice(empresaId, capacidad)
+      const total = Number((precioUnitario * cantidad).toFixed(2))
 
       const rows = await sb<Array<{ id: string; codigo_ticket: string }>>('pedidos', {
         method: 'POST',
@@ -534,19 +566,26 @@ const server = http.createServer(async (req, res) => {
         },
       })
       const row = rows[0]
-      if (row && b.capacidad) {
+      if (row) {
         await sb('pedido_items', {
           method: 'POST',
           body: {
             pedido_id: row.id,
-            capacidad: normalizeCapacidad(b.capacidad),
+            capacidad,
             cantidad,
-            precio_unitario_pen: Number((total / cantidad).toFixed(2)),
+            precio_unitario_pen: precioUnitario,
             subtotal_pen: total,
           },
         })
       }
-      send(req, res, 201, row ?? { id: '', codigo_ticket: ticket })
+      send(req, res, 201, {
+        id: row?.id ?? '',
+        codigo_ticket: row?.codigo_ticket ?? ticket,
+        total_pedido_pen: total,
+        precio_unitario_pen: precioUnitario,
+        capacidad,
+        cantidad,
+      })
       return
     }
 
