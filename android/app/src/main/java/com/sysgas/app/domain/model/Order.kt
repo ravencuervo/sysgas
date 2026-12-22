@@ -34,7 +34,7 @@ enum class OrderStatus(val label: String) {
             "pendiente" -> PENDING
             "confirmado", "asignado", "asignado_chofer" -> CONFIRMED
             "en_ruta", "en_camino" -> IN_TRANSIT
-            "en_puerta" -> ARRIVING
+            "en_puerta", "en_puerta_pesaje" -> ARRIVING
             "entregado" -> DELIVERED
             "cancelado" -> CANCELLED
             else -> PENDING

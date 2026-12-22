@@ -31,7 +31,7 @@ const ESTADOS_PEDIDO = [
   'confirmado',
   'asignado_chofer',
   'en_camino',
-  'en_puerta',
+  'en_puerta_pesaje',
   'entregado',
   'cancelado',
 ] as const
@@ -97,6 +97,7 @@ function normalizeEstadoPedido(value: unknown): (typeof ESTADOS_PEDIDO)[number] 
   const raw = String(value ?? 'pendiente').trim().toLowerCase()
   if (raw === 'en_ruta') return 'en_camino'
   if (raw === 'asignado') return 'asignado_chofer'
+  if (raw === 'en_puerta') return 'en_puerta_pesaje'
   return requireEnum(raw, 'estado', ESTADOS_PEDIDO)
 }
 
