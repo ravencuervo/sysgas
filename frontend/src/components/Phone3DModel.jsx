@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { interactiveStyle } from '../lib/touch3d.js'
 import * as THREE from 'three'
 
 export default function Phone3DModel() {
@@ -324,8 +325,7 @@ export default function Phone3DModel() {
         width: '100%',
         height: '520px',
         position: 'relative',
-        cursor: 'grab',
-        touchAction: 'none',
+        ...interactiveStyle(),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

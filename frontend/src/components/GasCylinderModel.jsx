@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { interactiveStyle } from '../lib/touch3d.js'
 import * as THREE from 'three'
 import QRCode from 'qrcode'
 
@@ -479,8 +480,7 @@ export default function GasCylinderModel({ spinRef = null, shapeRef = null, zoom
         width: '100%',
         height: '100%',
         position: 'relative',
-        cursor: 'grab',
-        touchAction: 'none',
+        ...interactiveStyle(),
         background: 'transparent',
       }}
       title="Balón SYSGAS 3D — Arrastra con el cursor para rotar en 360°"

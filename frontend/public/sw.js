@@ -1,11 +1,9 @@
-const CACHE_NAME = 'sysgas-static-v1'
+// Cambiar la versión borra la caché anterior en todos los navegadores al activarse.
+const CACHE_NAME = 'sysgas-static-v2'
 const STATIC_ASSETS = [
-  '/',
-  '/index.html',
   '/offline.html',
   '/manifest.webmanifest',
   '/images/logos/logo_sys.svg',
-  '/images/logos/logo_sys_full.png',
   '/images/icons/icon-192x192.png',
   '/images/icons/icon-512x512.png',
   '/images/icons/icon-maskable-512x512.png'
@@ -64,31 +62,32 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 2. Assets estáticos y navegación pública (Cache First con Network Fallback)
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse
-      }
-      return fetch(event.request)
-        .then((networkResponse) => {
-          // Solo cachear recursos estáticos seguros
-          if (
-            networkResponse &&
-            networkResponse.status === 200 &&
-            (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/images/'))
-          ) {
-            const responseToCache = networkResponse.clone()
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache))
+  // 2. Otros dominios (Supabase, backend, fuentes): el navegador los maneja sin caché propia
+  if (url.origin !== self.location.origin) return
+
+  // 3. Páginas (HTML): SIEMPRE primero la red, para recibir cada versión nueva publicada.
+  //    Si no hay conexión, se muestra la página sin conexión.
+  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('/offline.html'))
+    )
+    return
+  }
+
+  // 4. Archivos versionados (/assets/ lleva hash en el nombre) e imágenes: primero caché
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/images/')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached
+        return fetch(event.request).then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy))
           }
-          return networkResponse
+          return res
         })
-        .catch(() => {
-          // Fallback offline para navegación HTML
-          if (event.request.mode === 'navigate') {
-            return caches.match('/offline.html')
-          }
-        })
-    })
-  )
+      })
+    )
+  }
+  // 5. Todo lo demás: red normal
 })

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { interactiveStyle } from '../lib/touch3d.js'
 import * as THREE from 'three'
 
 export default function EnterpriseTruck3D() {
@@ -505,8 +506,7 @@ export default function EnterpriseTruck3D() {
         width: '100%',
         height: '320px',
         position: 'relative',
-        cursor: 'grab',
-        touchAction: 'none',
+        ...interactiveStyle(),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
