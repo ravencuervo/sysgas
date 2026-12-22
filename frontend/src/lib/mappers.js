@@ -25,7 +25,7 @@ export function mapLocation(row) {
     ciudad: row.ciudad,
     zona: row.zona || '',
     direccion: row.direccion,
-    coords: row.coordenadas || '',
+    coords: orderCoords(row),
     estado: row.estado,
   }
 }
@@ -47,6 +47,16 @@ export function mapBatch(row, locations = []) {
     codigosQr: row.codigos_qr || '',
     ultimaPrueba: row.ultima_prueba || '',
   }
+}
+
+/** Punto de entrega: el pin de la casa marcado en la app (lat/lng) o el texto "lat,lng" guardado en la web. */
+function orderCoords(row) {
+  const lat = Number(row.latitud_entrega)
+  const lng = Number(row.longitud_entrega)
+  if (row.latitud_entrega != null && row.longitud_entrega != null && Number.isFinite(lat) && Number.isFinite(lng)) {
+    return `${lat},${lng}`
+  }
+  return row.coordenadas || ''
 }
 
 export function mapOrder(row) {

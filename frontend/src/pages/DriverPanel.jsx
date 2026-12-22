@@ -9,7 +9,7 @@ import { apiFetch } from '../lib/api.js'
 import { db } from '../lib/supabase.js'
 import { mapBatch, mapNotification, mapOrder } from '../lib/mappers.js'
 import HeroWaveGrid from '../components/HeroWaveGrid.jsx'
-import { mapsUrl } from './admin/adminData.js'
+import { routeUrl } from './admin/adminData.js'
 import './AdminPanel.css'
 
 const NAV_ITEMS = [
@@ -18,6 +18,14 @@ const NAV_ITEMS = [
   { id: 'historial', icon: 'bi-check2-circle', label: 'Entregados' },
   { id: 'incidencias', icon: 'bi-exclamation-triangle', label: 'Incidencias' },
 ]
+
+const PAYMENT_LABELS = {
+  efectivo: 'Efectivo',
+  yape: 'Yape',
+  plin: 'Plin',
+  tarjeta_pos: 'Tarjeta (POS)',
+  tarjeta: 'Tarjeta (POS)',
+}
 
 const STATUS_LABELS = {
   pendiente: 'Pendiente',
@@ -115,7 +123,7 @@ export default function DriverPanel() {
         method: 'PATCH',
         body: {
           estado: 'entregado',
-          metodo_pago: String(raw.metodoPago || 'Efectivo'),
+          metodo_pago: String(raw.metodoPago || 'efectivo'),
           vacio_recuperado: Boolean(raw.vacioRecuperado),
           tara_entrega_kg: tara,
           peso_bruto_entrega_kg: bruto,
@@ -325,7 +333,7 @@ export default function DriverPanel() {
                         </p>
                         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '6px' }}>
                           <a
-                            href={mapsUrl(d.direccion, d.coords)}
+                            href={routeUrl(d.direccion, d.coords)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="adm__map-link"
@@ -349,9 +357,11 @@ export default function DriverPanel() {
                             Llegué al domicilio
                           </button>
                         )}
-                        <button type="button" className="btn btn-primary" onClick={() => setWeighModal(d)}>
-                          Registrar peso y entregar
-                        </button>
+                        {d.estado === 'en_puerta_pesaje' && (
+                          <button type="button" className="btn btn-primary" onClick={() => setWeighModal(d)}>
+                            Registrar peso y entregar
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))
@@ -441,7 +451,7 @@ export default function DriverPanel() {
                             <span>{d.pesoRegistradoKg} / {d.taraKg} / <strong>{d.pesoNetoKg} kg</strong></span>
                           </td>
                           <td data-label="Cobro" className="adm__num">
-                            <span><strong>S/ {d.totalPen.toFixed(2)}</strong> ({d.metodoPago})</span>
+                            <span><strong>S/ {d.totalPen.toFixed(2)}</strong> ({PAYMENT_LABELS[d.metodoPago] || d.metodoPago})</span>
                           </td>
                           <td data-label="Estado"><span className="adm__status adm__status--aprobada">Entregado</span></td>
                         </tr>
@@ -507,10 +517,10 @@ export default function DriverPanel() {
               <label>
                 Método de cobro (S/ {weighModal.totalPen.toFixed(2)})
                 <select name="metodoPago" defaultValue={weighModal.metodoPago}>
-                  <option value="Efectivo">Efectivo</option>
-                  <option value="Yape">Yape</option>
-                  <option value="Plin">Plin</option>
-                  <option value="Tarjeta">Tarjeta</option>
+                  <option value="efectivo">Efectivo</option>
+                  <option value="yape">Yape</option>
+                  <option value="plin">Plin</option>
+                  <option value="tarjeta_pos">Tarjeta (POS)</option>
                 </select>
               </label>
               <label>

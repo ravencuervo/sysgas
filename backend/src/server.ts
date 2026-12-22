@@ -85,11 +85,11 @@ async function resolveUnitPrice(empresaId: string, capacidad: string): Promise<n
   throw new HttpError(400, `No hay precio vigente para el balón de ${capacidad}.`)
 }
 
-function normalizeMetodoPago(value: unknown): 'efectivo' | 'yape' | 'plin' | 'tarjeta' {
+function normalizeMetodoPago(value: unknown): 'efectivo' | 'yape' | 'plin' | 'tarjeta_pos' {
+  // Valores del enum public.metodo_pago en la BD.
   const raw = String(value ?? 'efectivo').trim().toLowerCase()
-  if (raw === 'yape' || raw === 'plin' || raw === 'tarjeta' || raw === 'efectivo') {
-    return raw
-  }
+  if (raw === 'yape' || raw === 'plin' || raw === 'efectivo') return raw
+  if (raw === 'tarjeta' || raw === 'tarjeta_pos' || raw === 'pos') return 'tarjeta_pos'
   return 'efectivo'
 }
 
@@ -488,7 +488,7 @@ const server = http.createServer(async (req, res) => {
           patch.estado = est
           if (est === 'entregado') {
             patch.fecha_hora_entrega = new Date().toISOString()
-            patch.estado_pago = 'pagado'
+            patch.estado_pago = 'completado' // enum public.estado_pago
           }
         }
         if (b.total_pedido_pen !== undefined) patch.total_pedido_pen = requireNumber(b.total_pedido_pen, 'total_pedido_pen', 1, 100000)

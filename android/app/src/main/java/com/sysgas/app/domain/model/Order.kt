@@ -14,8 +14,11 @@ enum class PaymentMethod(val dbValue: String, val displayName: String, val hint:
         /** Opciones que se muestran al cliente (Plin va junto con Yape). */
         val OnDelivery = listOf(CASH, YAPE, CARD)
 
-        fun fromDb(raw: String?): PaymentMethod =
-            entries.firstOrNull { it.dbValue == raw?.trim()?.lowercase() } ?: CASH
+        fun fromDb(raw: String?): PaymentMethod = when (val v = raw?.trim()?.lowercase()) {
+            // En la BD la tarjeta se guarda como "tarjeta_pos".
+            "tarjeta", "tarjeta_pos" -> CARD
+            else -> entries.firstOrNull { it.dbValue == v } ?: CASH
+        }
     }
 }
 
