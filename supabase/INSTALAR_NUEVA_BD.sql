@@ -451,7 +451,8 @@ BEGIN
     COALESCE(NEW.email, ''),
     COALESCE(NEW.raw_user_meta_data->>'nombres', 'Usuario'),
     COALESCE(NEW.raw_user_meta_data->>'apellidos', 'SYSGAS'),
-    COALESCE((NEW.raw_user_meta_data->>'rol')::public.rol_usuario, 'cliente_comun')
+    -- Los metadatos del registro los controla el usuario: el rol nunca sale de ahí.
+    'cliente_comun'
   );
   RETURN NEW;
 END;

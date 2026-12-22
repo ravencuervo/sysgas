@@ -32,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,7 +42,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sysgas.app.data.repository.OrderRepository
+import com.sysgas.app.core.AppContainer
+import com.sysgas.app.core.runCatchingCancellable
+import com.sysgas.app.domain.model.GasCapacity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysgas.app.domain.model.OrderStatus
 import com.sysgas.app.ui.theme.JadeDark
 import com.sysgas.app.ui.theme.JadeMint
@@ -51,12 +53,13 @@ import com.sysgas.app.ui.theme.JadePrimary
 
 @Composable
 fun OrderHistoryScreen(
-    onReorder: (String) -> Unit
+    onReorder: (GasCapacity) -> Unit
 ) {
-    val orderRepository = remember { OrderRepository() }
-    val orders by orderRepository.orders.collectAsState()
+    val orderRepository = AppContainer.orderRepository
+    val orders by orderRepository.orders.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        orderRepository.refreshOrders()
+        // Un fallo de red deja la lista que ya había; no tumba la pantalla.
+        runCatchingCancellable { orderRepository.refresh() }
     }
 
     LazyColumn(
@@ -220,7 +223,7 @@ fun OrderHistoryScreen(
 
                     // Botón para volver a pedir
                     Button(
-                        onClick = { onReorder(order.productCapacity) },
+                        onClick = { onReorder(order.capacity) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(42.dp),
@@ -246,11 +249,5 @@ fun OrderHistoryScreen(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun OrderHistoryScreenPreview() {
-    com.sysgas.app.ui.theme.SysgasTheme {
-        OrderHistoryScreen(onReorder = {})
-    }
-}
+
 

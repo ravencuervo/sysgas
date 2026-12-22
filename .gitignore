@@ -9,3 +9,16 @@ frontend/dist_check/
 !.env.example
 *.log
 tmp/
+
+# Android / Gradle (generados al compilar)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/caches/
+android/.idea/workspace.xml
+android/.idea/deviceManager.xml
+android/.idea/deploymentTargetSelector.xml
+android/keystore.properties
+*.jks
+*.keystore

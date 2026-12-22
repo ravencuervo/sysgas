@@ -1,24 +1,41 @@
 package com.sysgas.app.domain.model
 
-import kotlinx.serialization.Serializable
-
-@Serializable
-data class PassportData(
-    val cylinderCode: String = "CIL-PU-10-84920",
-    val capacity: String = "10 kg",
-    val tareKg: Double = 11.50,
-    val grossWeightExpectedKg: Double = 21.50,
-    val netGasExpectedKg: Double = 10.00,
-    val distributorName: String = "Distribuidora Altiplano Gas S.A.C.",
-    val distributorRuc: String = "20608765431",
-    val batchNumber: String = "LOTE-2026-10-PUN",
-    val hydrostaticTestBar: Double = 14.7,
-    val hydrostaticTestDate: String = "15/01/2026",
-    val nextInspectionDate: String = "15/01/2031",
-    val sealVerified: Boolean = true,
-    val sealNumber: String = "SEC-882194-SYS",
-    val status: String = "OPERATIVO Y SEGURO",
-    val plantLocation: String = "Planta Envasadora Juliaca - Puno",
-    val qrScanUrl: String = "https://sysgas.pe/pasaporte/CIL-PU-10-84920"
+/** Un movimiento registrado del balón (envasado, despacho, entrega...). */
+data class PassportEvent(
+    val date: String,
+    val event: String,
+    val ok: Boolean,
 )
 
+/**
+ * Pasaporte público de un balón, tal como lo devuelve `pasaporte_publico`.
+ * Solo datos reales de la base: si algo no está registrado, se muestra "Sin registro".
+ */
+data class PassportData(
+    val cylinderCode: String,
+    val capacity: GasCapacity?,
+    val tareKg: Double?,
+    val grossWeightKg: Double?,
+    val status: String,
+    val plant: String,
+    val lastFilledAt: String?,
+    val events: List<PassportEvent>,
+) {
+    /** Peso que debería marcar la balanza con el balón lleno (tara + gas). */
+    val expectedFullKg: Double? get() = if (tareKg != null && capacity != null) tareKg + capacity.kg else null
+}
+
+/**
+ * Extrae el código del balón de lo que lea la cámara: acepta el código solo,
+ * un enlace `.../pasaporte/CODIGO` o `sysgas://balon/CODIGO`.
+ */
+fun extractCylinderCode(raw: String): String {
+    val clean = raw.trim()
+    val fromLink = Regex("""(?:pasaporte|balon)/([A-Za-z0-9\-_.]+)""").find(clean)?.groupValues?.get(1)
+    val fromQuery = Regex("""[?&](?:codigo|code)=([A-Za-z0-9\-_.]+)""").find(clean)?.groupValues?.get(1)
+    return (fromQuery ?: fromLink ?: clean).take(80)
+}
+
+/** "11.5 kg" → 11.5 ; "Sin registro" → null */
+fun parseKg(raw: String?): Double? =
+    raw?.replace("kg", "", ignoreCase = true)?.replace(",", ".")?.trim()?.toDoubleOrNull()

@@ -1,26 +1,47 @@
 package com.sysgas.app.domain.model
 
-import kotlinx.serialization.Serializable
+/**
+ * Forma de pago CONTRA ENTREGA: la app no cobra nada, solo registra cómo pagará el cliente
+ * cuando el repartidor pese el balón en su puerta.
+ */
+enum class PaymentMethod(val dbValue: String, val displayName: String, val hint: String) {
+    CASH("efectivo", "Efectivo", "Paga en soles al recibir"),
+    YAPE("yape", "Yape o Plin al repartidor", "Escaneas su QR en tu puerta"),
+    PLIN("plin", "Plin al repartidor", "Escaneas su QR en tu puerta"),
+    CARD("tarjeta", "Tarjeta (POS)", "El repartidor lleva POS inalámbrico");
 
-@Serializable
-enum class PaymentMethod(val displayName: String, val hint: String) {
-    YAPE("Yape", "Pago móvil inmediato al 951 667 696"),
-    PLIN("Plin", "Transferencia interbancaria móvil"),
-    CASH("Efectivo al recibir", "Paga exacto o solicita vuelto"),
-    CARD("Tarjeta de crédito / débito", "El repartidor lleva POS inalámbrico")
+    companion object {
+        /** Opciones que se muestran al cliente (Plin va junto con Yape). */
+        val OnDelivery = listOf(CASH, YAPE, CARD)
+
+        fun fromDb(raw: String?): PaymentMethod =
+            entries.firstOrNull { it.dbValue == raw?.trim()?.lowercase() } ?: CASH
+    }
 }
 
-@Serializable
-enum class OrderStatus(val label: String, val stepIndex: Int) {
-    PENDING("Solicitado", 0),
-    CONFIRMED("Confirmado por Planta", 1),
-    IN_TRANSIT("En Camino con Camión", 2),
-    ARRIVING("En tu Puerta", 3),
-    DELIVERED("Entregado y Verificado", 4),
-    CANCELLED("Cancelado", -1)
+enum class OrderStatus(val label: String) {
+    PENDING("Recibido"),
+    CONFIRMED("Confirmado"),
+    IN_TRANSIT("En camino"),
+    ARRIVING("En tu puerta"),
+    DELIVERED("Entregado"),
+    CANCELLED("Cancelado");
+
+    val isActive: Boolean get() = this != DELIVERED && this != CANCELLED
+
+    companion object {
+        fun fromDb(raw: String?): OrderStatus = when (raw?.trim()?.lowercase()) {
+            "pendiente" -> PENDING
+            "confirmado", "asignado", "asignado_chofer" -> CONFIRMED
+            "en_ruta", "en_camino" -> IN_TRANSIT
+            "en_puerta" -> ARRIVING
+            "entregado" -> DELIVERED
+            "cancelado" -> CANCELLED
+            else -> PENDING
+        }
+    }
 }
 
-@Serializable
 data class Order(
     val id: String,
     val ticketCode: String,
@@ -28,19 +49,21 @@ data class Order(
     val customerPhone: String,
     val addressText: String,
     val addressReference: String,
-    val city: String = "Puno",
-    val productCapacity: String,
-    val quantity: Int = 1,
+    val city: String,
+    val capacity: GasCapacity,
+    val quantity: Int,
     val totalPen: Double,
     val paymentMethod: PaymentMethod,
-    val status: OrderStatus = OrderStatus.IN_TRANSIT,
-    val distributorName: String = "Distribuidora Altiplano Gas",
-    val distributorPhone: String = "+51951667696",
-    val createdAt: String = "Hoy, 10:30 AM",
-    val deliveryLat: Double = -15.8402,
-    val deliveryLng: Double = -70.0219
+    val status: OrderStatus,
+    val createdAt: String,
+    val deliveryLat: Double?,
+    val deliveryLng: Double?,
+    val etaMinutes: Int?,
 ) {
-    val formattedTotal: String
-        get() = "S/ %.2f".format(totalPen)
+    /** Texto de capacidad para pantallas antiguas ("10 kg"). */
+    val productCapacity: String get() = capacity.label
+
+    val formattedTotal: String get() = formatPen(totalPen)
 }
 
+fun formatPen(amount: Double): String = "S/ %.2f".format(java.util.Locale.US, amount)

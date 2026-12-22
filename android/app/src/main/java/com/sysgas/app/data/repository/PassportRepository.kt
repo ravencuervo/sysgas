@@ -1,7 +1,11 @@
 package com.sysgas.app.data.repository
 
 import com.sysgas.app.core.network.SupabaseClientProvider
+import com.sysgas.app.domain.model.GasCapacity
 import com.sysgas.app.domain.model.PassportData
+import com.sysgas.app.domain.model.PassportEvent
+import com.sysgas.app.domain.model.extractCylinderCode
+import com.sysgas.app.domain.model.parseKg
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,61 +15,52 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 @Serializable
+internal data class RemotePassportEventDto(
+    val fecha: String = "",
+    val evento: String = "",
+    val ok: Boolean? = null,
+)
+
+@Serializable
 internal data class RemotePublicPassportDto(
     val codigo: String = "",
-    val uuid: String = "",
-    val tipo: String = "10kg",
-    val tara: String = "0 kg",
-    val pesoBruto: String = "",
+    val tipo: String? = null,
+    val tara: String? = null,
+    val pesoBruto: String? = null,
     val estado: String = "",
     val planta: String = "",
-    val operadorLlenado: String = ""
+    val fechaLlenado: String? = null,
+    val eventos: List<RemotePassportEventDto> = emptyList(),
 )
 
 class PassportRepository {
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-    suspend fun getPassportByCode(code: String): Result<PassportData?> = withContext(Dispatchers.IO) {
-        runCatching {
-            val cleanCode = code.trim()
-            if (cleanCode.isBlank()) return@runCatching null
+    /** Busca el pasaporte de un balón. Devuelve null si el código no existe; lanza si falla la red. */
+    suspend fun getPassport(rawScan: String): PassportData? = withContext(Dispatchers.IO) {
+        val code = extractCylinderCode(rawScan)
+        if (code.isBlank()) return@withContext null
 
-            val client = SupabaseClientProvider.client
-            val result = client.postgrest.rpc(
-                function = "pasaporte_publico",
-                parameters = buildJsonObject {
-                    put("p_codigo", cleanCode)
-                }
-            )
-            val rawText = result.data.trim()
-            if (rawText.isBlank() || rawText == "null") return@runCatching null
+        val result = SupabaseClientProvider.client.postgrest.rpc(
+            function = "pasaporte_publico",
+            parameters = buildJsonObject { put("p_codigo", code) },
+        )
+        val text = result.data.trim()
+        if (text.isBlank() || text == "null") return@withContext null
 
-            val remote = json.decodeFromString<RemotePublicPassportDto>(rawText)
-            val tareVal = remote.tara.replace("kg", "", ignoreCase = true).trim().toDoubleOrNull() ?: 11.5
-            val netKg = when {
-                remote.tipo.contains("45") -> 45.0
-                remote.tipo.contains("5") -> 5.0
-                else -> 10.0
-            }
-
-            PassportData(
-                cylinderCode = remote.codigo.ifBlank { cleanCode },
-                capacity = remote.tipo.replace("kg", " kg"),
-                tareKg = tareVal,
-                grossWeightExpectedKg = tareVal + netKg,
-                netGasExpectedKg = netKg,
-                distributorName = "Distribuidora autorizada SYSGAS",
-                distributorRuc = "",
-                batchNumber = remote.uuid.take(12).ifBlank { "Registrado" },
-                hydrostaticTestBar = 14.7,
-                hydrostaticTestDate = "Vigente",
-                nextInspectionDate = "Vigente",
-                sealVerified = true,
-                sealNumber = remote.operadorLlenado.ifBlank { "Verificado" },
-                status = remote.estado.ifBlank { "VERIFICADO" },
-                plantLocation = remote.planta.ifBlank { "Planta registrada" }
-            )
-        }
+        val remote = json.decodeFromString<RemotePublicPassportDto>(text)
+        PassportData(
+            cylinderCode = remote.codigo.ifBlank { code },
+            capacity = GasCapacity.parse(remote.tipo),
+            tareKg = parseKg(remote.tara),
+            grossWeightKg = parseKg(remote.pesoBruto),
+            status = remote.estado.ifBlank { "Sin registro" },
+            plant = remote.planta.ifBlank { "Sin registro" },
+            lastFilledAt = remote.fechaLlenado?.takeIf { it.isNotBlank() },
+            events = remote.eventos.map {
+                PassportEvent(date = it.fecha, event = it.evento.replace('_', ' ').replaceFirstChar(Char::uppercase), ok = it.ok != false)
+            },
+        )
     }
 }

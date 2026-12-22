@@ -1,62 +1,83 @@
 package com.sysgas.app.ui.theme
 
-import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
     primary = JadePrimary,
     onPrimary = SurfaceWhite,
     primaryContainer = JadeMint,
     onPrimaryContainer = JadeDark,
-    secondary = JadeDark,
+    secondary = JadeDeepest,
     onSecondary = SurfaceWhite,
-    background = BackgroundLight,
-    onBackground = TextTitleDark,
+    tertiary = Amber,
+    onTertiary = SurfaceWhite,
+    tertiaryContainer = AmberSoft,
+    onTertiaryContainer = AmberInk,
+    error = Danger,
+    onError = SurfaceWhite,
+    errorContainer = DangerSoft,
+    onErrorContainer = Danger,
+    background = Ground,
+    onBackground = Ink,
     surface = SurfaceWhite,
-    onSurface = TextTitleDark,
-    surfaceVariant = JadeMint,
-    outline = BorderSubtle
+    onSurface = Ink,
+    surfaceVariant = Ground,
+    onSurfaceVariant = InkMuted,
+    outline = LineStrong,
+    outlineVariant = Line,
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = JadeBright,
-    onPrimary = JadeDeepest,
-    primaryContainer = JadeDark,
-    onPrimaryContainer = JadeMint,
-    secondary = JadePrimary,
-    background = JadeDeepest,
-    onBackground = SurfaceWhite,
-    surface = TextTitleDark,
-    onSurface = SurfaceWhite
+val SysgasShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
-@Composable
-fun SysgasTheme(
-    darkTheme: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = JadeDeepest.toArgb()
-            window.navigationBarColor = JadeDeepest.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
-        }
-    }
+/** Espaciado del sistema (múltiplos de 4). */
+@Immutable
+data class SysgasSpacing(
+    val xs: Dp = 4.dp,
+    val sm: Dp = 8.dp,
+    val md: Dp = 12.dp,
+    val lg: Dp = 16.dp,
+    val xl: Dp = 20.dp,
+    val xxl: Dp = 28.dp,
+    /** Alto mínimo de cualquier objetivo táctil. */
+    val touch: Dp = 48.dp,
+    /** Alto de los botones principales. */
+    val button: Dp = 54.dp,
+)
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        content = content
-    )
+val LocalSpacing = staticCompositionLocalOf { SysgasSpacing() }
+
+object SysgasTheme {
+    val spacing: SysgasSpacing
+        @Composable get() = LocalSpacing.current
 }
 
+/**
+ * Tema único de SYSGAS. Por ahora solo modo claro: los colores de pantallas antiguas están
+ * escritos a mano y romperían en oscuro; el modo oscuro se activa cuando todas usen el tema.
+ * Las barras del sistema las maneja enableEdgeToEdge() en MainActivity.
+ */
+@Composable
+fun SysgasTheme(content: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalSpacing provides SysgasSpacing()) {
+        MaterialTheme(
+            colorScheme = LightColorScheme,
+            typography = SysgasTypography,
+            shapes = SysgasShapes,
+            content = content,
+        )
+    }
+}
