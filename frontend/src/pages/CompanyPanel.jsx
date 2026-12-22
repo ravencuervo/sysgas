@@ -3,6 +3,7 @@ import { toast } from '../lib/toast'
 import { useNewItems, useSilentRefresh } from '../hooks/usePanelLive'
 import PanelSkeleton from '../components/PanelSkeleton.jsx'
 import CountUp from '../components/CountUp.jsx'
+import DeliveryReport from '../components/DeliveryReport.jsx'
 import NotificationCenter from '../components/NotificationCenter.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../lib/api.js'
@@ -366,6 +367,8 @@ export default function CompanyPanel({ profile }) {
                   <strong><CountUp value={totalSales} format={(n) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} /></strong>
                 </div>
               </div>
+
+              <DeliveryReport orders={orders} title="Entregas de la distribuidora" />
 
               <AdminCharts cylinders={cylinders} orders={orders} locations={locations} />
             </section>

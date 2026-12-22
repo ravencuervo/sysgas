@@ -207,8 +207,9 @@ export default function AdminCrudModal({ modal, onClose, onSave, locations, driv
                 Estado del pedido
                 <select name="estado" defaultValue={item?.estado || 'pendiente'}>
                   <option value="pendiente">Pendiente</option>
-                  <option value="asignado">Asignado a repartidor</option>
-                  <option value="en_ruta">En ruta</option>
+                  <option value="asignado_chofer">Asignado a repartidor</option>
+                  <option value="en_camino">En ruta</option>
+                  <option value="en_puerta_pesaje">En puerta (pesaje)</option>
                   <option value="entregado">Entregado</option>
                   <option value="cancelado">Cancelado</option>
                 </select>

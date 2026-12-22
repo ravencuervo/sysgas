@@ -27,6 +27,7 @@ export function mapLocation(row) {
     direccion: row.direccion,
     coords: orderCoords(row),
     estado: row.estado,
+    estadoPago: row.estado_pago || 'pendiente',
   }
 }
 
